@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stack — Help</title>
+<style>
+  :root { --cream:#fff1e0; --board:#fffaf2; --teal:#0c4f4a; --teal-soft:#2e6f69; --coral:#f65e4d; --amber:#ffc24b; --ink:#22332f; --ink-soft:#5a6b66; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--cream); color:var(--ink); font-family:Georgia,"Iowan Old Style","Palatino Linotype","Book Antiqua",serif; line-height:1.6; }
+  main { max-width:46rem; margin:0 auto; padding:2.5rem 1.25rem 4rem; }
+  .kicker { font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-size:.78rem; letter-spacing:.22em; text-transform:uppercase; color:var(--coral); text-align:center; margin:0 0 .5rem; }
+  h1 { text-align:center; color:var(--teal); font-size:clamp(2.4rem,8vw,3.6rem); margin:.2rem 0 1rem; line-height:1.05; }
+  h2 { color:var(--teal); margin:2.2rem 0 .6rem; padding-top:.8rem; border-top:2px solid var(--amber); }
+  a { color:var(--teal-soft); }
+  code { font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-size:.92em; background:var(--board); padding:.05em .35em; border-radius:.3em; }
+  nav.toc { background:var(--board); border:1px solid var(--amber); border-radius:.8rem; padding:1rem 1.4rem; margin:1.5rem 0 2rem; }
+  nav.toc h2 { border:0; margin:0 0 .5rem; padding:0; font-size:1.1rem; }
+  nav.toc ul { margin:0; padding-left:1.2rem; columns:2; }
+  @media (max-width:600px) { nav.toc ul { columns:1; } }
+  .open { display:block; text-align:center; background:var(--teal); color:var(--cream); text-decoration:none; font-size:1.15rem; padding:.8rem 1rem; border-radius:.8rem; margin:1.5rem 0; }
+  .open:hover { background:var(--teal-soft); }
+  footer { text-align:center; color:var(--ink-soft); margin-top:3rem; font-size:.95rem; }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">Help</p>
+<h1>Stack</h1>
+<a class="open" href="https://stack.egs3.dev/">Open Stack &rarr;</a>
+<nav class="toc"><h2>Contents</h2><ul>
+<li><a href="#quick-start">Quick start</a></li>
+<li><a href="#the-scale-and-keyboard">The scale and keyboard</a></li>
+<li><a href="#recording">Recording</a></li>
+<li><a href="#the-graph-and-selection">The graph and selection</a></li>
+<li><a href="#the-voice-stack">The voice stack</a></li>
+<li><a href="#basic-harmony">Basic harmony</a></li>
+<li><a href="#editing-individual-notes-and-ranges">Editing individual notes and ranges</a></li>
+<li><a href="#the-chord-chart">The chord chart</a></li>
+<li><a href="#arranging-copy-paste-delete">Arranging: copy, paste, delete</a></li>
+<li><a href="#panning">Panning</a></li>
+<li><a href="#screen-record-layout">Screen-record layout</a></li>
+<li><a href="#exporting">Exporting</a></li>
+<li><a href="#notes-and-limits">Notes and limits</a></li>
+</ul></nav>
+<p>Stack is a single-file music composer that runs in your browser. You record a melody on the computer keyboard, in any scale or temperament you choose, and Stack builds harmony around it: voices stacked by intervals you set, chords you can inspect and edit note by note, and exports you can take anywhere.</p>
+<p>Live at <a href="https://stack.egs3.dev">stack.egs3.dev</a> — or open <code>index.html</code> in any modern browser. There is nothing to install and no account. Your work stays in your browser until you export it.</p>
+<h2 id="quick-start">Quick start</h2>
+<ol>
+<li>Pick a scale (or type your own step pattern) and a bell note — the note degree 1 of the scale sits on.</li>
+<li>Click <strong>Record from start</strong> and play the keyboard. The four QWERTY rows are four octaves of the scale. Click <strong>Stop recording</strong> when you are done.</li>
+<li>Harmony appears automatically: six voices stacked in thirds above your melody, plus two bass voices an octave and two octaves below it.</li>
+<li>Press <strong>Play whole</strong> to hear it. Toggle voices on and off in the left rail, change their intervals, and listen again.</li>
+<li>Export: WAV for audio, MIDI or MusicXML for other music software, JSON to save the whole project and reload it later.</li>
+</ol>
+<h2 id="the-scale-and-keyboard">The scale and keyboard</h2>
+<ul>
+<li><strong>Scale pattern</strong> is a list of step sizes in EDO steps, for example <code>7-7-5-7-5-7-9</code> in 47-EDO (47 equal divisions of the octave). The steps must add up to the EDO number. Presets cover common scales; you can also type any pattern of your own, in any EDO.</li>
+<li><strong>Bell note</strong> is where degree 1 sits. Every other degree is measured from it.</li>
+<li>The on-screen keyboard and your QWERTY keyboard play the same notes. Each row is one octave of the scale, so a 7-note scale gives you 7 playable notes per row before the pattern repeats an octave up.</li>
+<li>A <strong>click track</strong> (metronome) can run while you record, at any tempo and volume. It is only for your ears; it is never recorded or exported.</li>
+</ul>
+<h2 id="recording">Recording</h2>
+<ul>
+<li><strong>Record from start</strong> records new notes from time zero. If a melody already exists, the new notes overlap it.</li>
+<li><strong>Resume recording from last note</strong> starts where your existing melody ends, so you can build a song in takes. The button shows the resume time and how many seconds remain.</li>
+<li>The timeline holds up to <strong>600 seconds</strong> (10 minutes). Recording stops automatically at the cap.</li>
+<li>Every take can be undone: <strong>Undo</strong> removes the last recording or edit.</li>
+<li>Give your song a <strong>track label</strong> before exporting; it becomes part of every exported filename.</li>
+</ul>
+<h2 id="the-graph-and-selection">The graph and selection</h2>
+<p>The graph is your song drawn with time across and pitch up. Each note is a wedge whose tail shows its duration. Harmony voices are drawn in their own colors; silent voices are ghosted.</p>
+<ul>
+<li><strong>Click a note</strong> (in the graph or the note list) to select it. The red cursor moves to it, and the chord chart shows its chord.</li>
+<li><strong>Drag on the graph or ruler</strong>, or type start/end times, to select a range. Selected notes are marked in the list.</li>
+<li><strong>Horizontal zoom</strong> spreads time out; <strong>vertical zoom</strong> spreads pitch out. Noteheads stay the same size at every zoom. <strong>Fit all voices</strong> grows the graph tall enough to show every voice, and you can drag the graph&#x27;s bottom edge to resize it yourself.</li>
+<li>Playback buttons play the whole song, just the selection (with optional loop), or just the selected chord.</li>
+</ul>
+<h2 id="the-voice-stack">The voice stack</h2>
+<p>Harmony is a stack of voices. Each voice has an <strong>interval from the voice below it</strong>, shown in the left rail:</p>
+<ul>
+<li><strong>Degrees</strong> are <em>intrinsic</em>: the interval is counted in scale steps, so the harmony always stays inside your scale, whatever temperament it is in. <code>deg +2</code> is a third in any scale.</li>
+<li><strong>Semitones, EDO steps, and cents</strong> are <em>standard</em>: fixed pitch distances, the same in every scale. These can take a voice outside the scale, which is sometimes exactly what you want.</li>
+</ul>
+<p>Rules of the stack:</p>
+<ul>
+<li>Intervals cascade. Change one voice and every voice above it moves with it, keeping its own interval from the voice below.</li>
+<li>Silent voices keep their place. Turning a voice off never revoices the ones above it, so you can audition any subset — voices 1, 3, 5, 7, say — and hear exactly those.</li>
+<li>Your melody is one slot in the stack. Set the <strong>melody slot</strong> to put harmony below the melody as well as above it.</li>
+<li><strong>Presets</strong> set the whole stack at once: thirds up to the octave, fourths, fifths (as on a mandolin or violin), octaves, and others. Presets are starting points; every interval stays editable afterward.</li>
+<li>Add or remove voices up to 12.</li>
+</ul>
+<p>Two <strong>bass voices</strong> — your melody one octave down and two octaves down — are always generated, in every harmony mode. They have their own on/off switches and pan sliders. Turn them off if you do not want them; they are made either way so they are there when you do.</p>
+<h2 id="basic-harmony">Basic harmony</h2>
+<p>If you would rather start from familiar chord shapes, switch the harmony source to <strong>Basic harmony</strong>: diatonic triads and sevenths, named chord shapes (sus, add9, 6/9, inversions, and more), interval stacks, parallel thirds, pedal tones, and other strategies, with a total voice count and direction.</p>
+<p>Basic harmony is a starting place, not a fixed output. Every basic voice has the same interval control as the stack, in the rail and in the inspector, so you can take a plain triad or seventh chord and bend one voice by cents or EDO steps into a microtonal chord of your own. <strong>Clear basic interval edits</strong> restores the plain shapes exactly.</p>
+<h2 id="editing-individual-notes-and-ranges">Editing individual notes and ranges</h2>
+<p>Select a note, or a range, and the <strong>inspector</strong> shows every voice for that selection. For each voice you can:</p>
+<ul>
+<li>turn it on or off for just that note or range (melody alone, or one harmony voice alone, is allowed), and</li>
+<li>change its interval for just that note or range.</li>
+</ul>
+<p>These are exceptions layered over the general recipe. The recipe itself does not change, and clearing an exception returns the note to the recipe.</p>
+<h2 id="the-chord-chart">The chord chart</h2>
+<p>The chord chart explains the selected chord in plain terms:</p>
+<ul>
+<li>the root degree, note name, and frequency;</li>
+<li>every sounding note from low to high, with its scale degree, frequency, ratio and cents from the root, and the interval from the voice below;</li>
+<li>the intrinsic formula (for example <code>1-3-5-7</code>) and the nearest standard chord name, with any deviation in cents stated honestly — in an unusual temperament the nearest standard name may be an approximation, and the chart says by how much.</li>
+</ul>
+<p>You can export the chart as a printable page or plain text, for the selection or the whole song.</p>
+<p>At the very bottom, the <strong>chord summary</strong> lists the key, the scale, and each different chord in the song once, in order of first appearance, with counts. <strong>Copy chord summary</strong> puts it on your clipboard, ready to paste into a file or an MP3 comment tag.</p>
+<h2 id="arranging-copy-paste-delete">Arranging: copy, paste, delete</h2>
+<ul>
+<li><strong>Copy selection</strong> copies the notes in the selected range, including silence and any per-note edits.</li>
+<li><strong>Paste insert at cursor</strong> inserts the copy at the cursor, pushing later notes later. <strong>Paste insert at end</strong> appends it. Paste repeatedly to build verses and choruses. Ctrl/Cmd+C and Ctrl/Cmd+V work too.</li>
+<li><strong>Delete notes in selection</strong> removes notes and leaves a gap; <strong>Delete range + close gap</strong> also pulls later notes earlier.</li>
+<li>Every structural edit is undoable.</li>
+</ul>
+<h2 id="panning">Panning</h2>
+<p>Each voice has a <strong>pan</strong> slider. <strong>Spread</strong> mode places the melody in the center and spreads the other voices left and right automatically; <strong>Manual</strong> mode uses your slider settings. Panning is for listening while you work: exports stay clean and centered unless you tick <strong>Bake pan into WAV mix</strong>, which writes a stereo WAV with your panning in it.</p>
+<h2 id="screen-record-layout">Screen-record layout</h2>
+<p><strong>Screen-record layout</strong> rearranges the page for video capture: graph and chord chart side by side in one screen, with transport controls on top and everything else hidden. Press <strong>Esc</strong> or <strong>Exit</strong> to return. The layout adapts to your screen size, and the graph height you set is remembered.</p>
+<h2 id="exporting">Exporting</h2>
+<ul>
+<li><strong>JSON</strong> saves everything: scale, melody, recipe, edits, panning, and track label. Load it back to keep working. This is your project file.</li>
+<li><strong>WAV</strong> renders the sounding voices as audio. <strong>WAV stems</strong> render one file per voice, bass voices included, for mixing elsewhere.</li>
+<li><strong>MIDI</strong> and <strong>MusicXML</strong> carry the sounding notes, with pitch bends for microtonal pitches, for notation and DAW software. Separate per-voice MIDI files are available too.</li>
+<li>Silent voices are excluded from every export. What you hear is what you get.</li>
+</ul>
+<h2 id="notes-and-limits">Notes and limits</h2>
+<ul>
+<li>One melody line is recorded at a time; harmony is generated from it. If you want a different line, record it as its own take or its own song.</li>
+<li>The timeline cap is 600 seconds.</li>
+<li>Stack is one HTML file with no dependencies. Save a copy and it will still work years from now, offline, in any browser.</li>
+</ul>
+<footer><a href="https://stack.egs3.dev/">stack.egs3.dev</a> · <a href="https://signpost.egs3.dev/">The Signpost</a></footer>
+</main>
+</body>
+</html>
