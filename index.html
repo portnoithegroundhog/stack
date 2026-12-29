@@ -231,6 +231,7 @@ body.record-layout .chordsummary{font-size:15px}
 <button id="selPlay">Play selection</button>
 <label><input type="checkbox" id="selLoop"> Loop</label>
 <button id="selEdit">Edit selection in inspector</button>
+<button id="selDeselect" title="Clear note and range selection; inspector returns to chord/range editing (Esc, or click empty graph)">Deselect all</button>
 <button id="selDelete">Delete notes in selection</button>
 <button id="selDeleteClose">Delete range + close gap</button>
 <span class="deletestatus" id="selDeleteStatus" role="status"></span>
@@ -277,7 +278,7 @@ body.record-layout .chordsummary{font-size:15px}
 </div>
 <div id="chordChartBody"></div>
 </div>
-<p class="note graphnote">Graph: time across, pitch up (vertical zoom = px per semitone / 100 cents). Noteheads are fixed size at every zoom; the tail shows duration. Fit all voices / Auto-fit height makes the graph tall enough for every voice including bass. Drag the grip under the graph to set its height (double-click resets); Screen-record layout fits graph + chord chart into one screen for MKV recording (Esc exits). Scroll both ways; the timeline runs to 600 s. Click a note to edit its chord (cursor moves to it and the graph scrolls it into view); click empty graph or ruler to move the cursor; drag across the graph or ruler to select a range. The cursor line advances during playback. Colors match the voice rail; ghosted notes are silent.</p>
+<p class="note graphnote">Graph: time across, pitch up (vertical zoom = px per semitone / 100 cents). Noteheads are fixed size at every zoom; the tail shows duration. Fit all voices / Auto-fit height makes the graph tall enough for every voice including bass. Drag the grip under the graph to set its height (double-click resets); Screen-record layout fits graph + chord chart into one screen for MKV recording (Esc exits). Scroll both ways; the timeline runs to 600 s. Click a note to edit its chord (cursor moves to it and the graph scrolls it into view); click empty graph to move the cursor and deselect (Esc or Deselect all does the same); click ruler to move the cursor; drag across the graph or ruler to select a range. The cursor line advances during playback. Colors match the voice rail; ghosted notes are silent.</p>
 </div>
 <div class="inspector" id="inspector"></div>
 </div>
@@ -3142,6 +3143,7 @@ document.addEventListener("keydown", function (e) {
   if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
   // No letter shortcut: QWERTY letters are playable notes.
   if (e.key === "Escape" && state.recordLayout) exitRecordLayout();
+  else if (e.key === "Escape") deselectAll();
 });
 function setSelection(a, b, turnOn) {
   if (b < a) { var tmp = a; a = b; b = tmp; }
@@ -3222,7 +3224,7 @@ function setSelection(a, b, turnOn) {
       if (score < bestScore) { bestScore = score; best = ev; }
     });
     if (best) openInspectorForNote(best.sourceId);
-    else setCursor(Math.max(0, graphXToTime(p.x, state.pxPerSec, 0)));
+    else { setCursor(Math.max(0, graphXToTime(p.x, state.pxPerSec, 0))); deselectAll(); }
     down = null;
   });
 })();
@@ -3285,6 +3287,17 @@ document.addEventListener("keydown", function (e) {
   e.preventDefault();
   stepNote(e.key === "ArrowRight" ? 1 : -1);
 });
+// Deselect: clear note + range selection so the inspector returns
+// to chord/range editing at the cursor (chord chart falls back to
+// the note at the cursor). Cursor, playback, exports untouched.
+function deselectAll() {
+  state.inspector = {kind: "range"};
+  state.inspectorNoteId = null;
+  $("selOn").checked = false;
+  renderInspector(); renderEvents(); renderChordChart(); drawGraph();
+  updateListSelectionMarks();
+}
+$("selDeselect").addEventListener("click", deselectAll);
 $("selEdit").addEventListener("click", function () {
   $("selOn").checked = true;
   state.inspector = {kind: "range"};
@@ -3409,6 +3422,10 @@ function renderInspector() {
   var audition = document.createElement("button"); audition.textContent = "Audition";
   audition.addEventListener("click", auditionInspector);
   btnRow.appendChild(audition);
+  var desel = document.createElement("button"); desel.textContent = "Deselect";
+  desel.title = "Clear note and range selection (Esc, or click empty graph)";
+  desel.addEventListener("click", deselectAll);
+  btnRow.appendChild(desel);
   box.appendChild(btnRow);
   var eff = effectiveForInspector();
   var own = inspectorOverride(false);
