@@ -185,3 +185,16 @@ to your screen size, and the graph height you set is remembered.
 - The timeline cap is 600 seconds.
 - Stack is one HTML file with no dependencies. Save a copy and it will still
   work years from now, offline, in any browser.
+
+## Editing and embellishments
+
+- Prune overlaps per voice (checkboxes), trim/extend a selected note to the
+  transport cursor with optional snap to a standard duration.
+- Arpeggiate a selected voice note into 2/3/4/6/8 stepping notes; draw notes
+  directly on the graph in any voice; delete voices or whole chords.
+- Embellishments: strum, grace note (kan), slide (meend), tremolo, trill,
+  andolan, kampita, murki. Meend voice / Meend voice in selection glide every
+  transition. Copy/paste segments carries embellishments together.
+- Named sections export in the JSON and load into Sheet Music Printer 2
+  (score2.egs3.dev), which prints meend as a light curve and annotates
+  embellishments. Default volume 25%, click subdivisions 1/2/3/4.

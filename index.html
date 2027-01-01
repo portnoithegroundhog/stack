@@ -119,7 +119,7 @@ body.record-layout .chordsummary{font-size:15px}
 <label>Scale <select id="scalePreset"></select></label>
 <label>Step pattern <input type="text" id="stepPattern" value="2-2-1-2-2-2-1" size="24"></label>
 <label>Voicing <select id="waveform"><optgroup label="Explorer voices"><option value="exp:sine">Pure sine</option><option value="exp:flute">Flute</option><option value="exp:panflute">Pan flute</option><option value="exp:glass">Glass harmonica</option><option value="exp:theremin">Theremin</option><option value="exp:organ">Organ</option><option value="exp:clarinet">Clarinet</option><option value="exp:oboe">Oboe / reed</option><option value="exp:voice">Voice / choir vowel</option><option value="exp:brass">Brass</option><option value="exp:strings">String pad</option><option value="exp:square">Square lead</option><option value="exp:sawlead">Saw lead</option><option value="exp:bass">Bass</option><option value="exp:pluck">Pluck</option><option value="exp:harp">Harp</option><option value="exp:guitar">Guitar</option><option value="exp:marimba">Marimba</option><option value="exp:vibraphone">Vibraphone</option><option value="exp:bell">Bell (FM)</option><option value="exp:round-lead">Round Lead</option><option value="exp:warm-flute" selected>Warm Flute</option><option value="exp:mellow-brass">Mellow Brass</option><option value="exp:velvet-strings">Velvet Strings</option><option value="exp:warm-organ">Warm Organ</option><option value="exp:soft-ep">Soft EP</option><option value="exp:nylon-pluck">Nylon Pluck</option><option value="exp:deep-pad">Deep Pad</option><option value="exp:round-clarinet">Round Clarinet</option><option value="exp:amp-friendly">Amp-Friendly</option><option value="exp:warm-harp-bell">Warm Harp Bell</option><option value="exp:warm-choir">Warm Choir</option></optgroup><optgroup label="Composer simple"><option value="sine">Sine Pure</option><option value="triangle">Triangle Warm</option><option value="square">Square Hollow</option><option value="sawtooth">Saw Pad</option><option value="supersaw">Super Saw</option><option value="harp-bell">Harp Bell</option><option value="sine-triangle">Sine + Triangle</option><option value="sine-square">Sine + Square</option><option value="triangle-saw">Triangle + Saw</option><option value="detuned-saw">Detuned Saws</option><option value="bell">Bell</option><option value="pluck">Pluck</option><option value="organ">Organ</option></optgroup></select></label>
-<label>Volume <input type="range" id="volume" min="0" max="100" value="50"></label>
+<label>Volume <input type="range" id="volume" min="0" max="100" value="25"></label>
 </div>
 <p id="scaleStatus" class="note"></p>
 <p class="note">Step patterns box: keep your own patterns here, one per line, pattern first, then an optional name. Put your cursor in a line and click Load pattern from box to use that line. Save current pattern to box adds the pattern in the box above to the list.</p>
@@ -142,6 +142,7 @@ body.record-layout .chordsummary{font-size:15px}
 <label>Tempo <input type="number" id="tempo" min="40" max="200" value="120"></label>
 <label><input type="checkbox" id="clickOn"> Click</label>
 <label>Click volume <input type="range" id="clickVol" min="0" max="100" value="35"></label>
+<label>Click subdivisions <select id="clickSub"><option value="1">1 (beat)</option><option value="2">2 (eighths)</option><option value="3">3 (triplets)</option><option value="4">4 (sixteenths)</option></select></label>
 <label id="trackLabelWrap">Track label <input type="text" id="trackLabel" size="28" maxlength="80" placeholder="e.g. Wonder Munge take 3"></label>
 <button id="recRecord" class="primary">Record from start</button>
 <button id="recResume">Resume recording from last note (0.00 s)</button>
@@ -231,7 +232,7 @@ body.record-layout .chordsummary{font-size:15px}
 <button id="selPlay">Play selection</button>
 <label><input type="checkbox" id="selLoop"> Loop</label>
 <button id="selEdit">Edit selection in inspector</button>
-<button id="selDeselect" title="Clear note and range selection; inspector returns to chord/range editing (Esc, or click empty graph)">Deselect all</button>
+<button id="selDeselect" title="Clear note and range selection; inspector returns to chord/range editing (Esc)">Deselect all</button>
 <button id="selDelete">Delete notes in selection</button>
 <button id="selDeleteClose">Delete range + close gap</button>
 <span class="deletestatus" id="selDeleteStatus" role="status"></span>
@@ -242,7 +243,64 @@ body.record-layout .chordsummary{font-size:15px}
 <button id="prevNote">◀ Prev note</button>
 <button id="nextNote">Next note ▶</button>
 <span class="note">Cursor: <span id="cursorPos">0.00 s</span> (click timeline or empty graph to move it; ←/→ step between notes)</span>
-<span class="note hide-in-record">Drag on the ruler to set the selection; drag its end handles to adjust. Range edits apply to notes starting inside the selection; delete removes/truncates any note overlapping the range and works whether or not Selection-on is ticked (the start/end boxes are the range); delete is undoable. Copy takes the notes overlapping the range (clipped to it, with their overrides); Paste insert shifts later notes to make room and is undoable — repeat it to build verses/choruses. Ctrl/Cmd+C copies when Selection is on, Ctrl/Cmd+V pastes at the cursor (not while typing in a box).</span>
+<span class="note hide-in-record">Drag on the ruler to set the selection; drag its end handles to adjust. Range edits apply to notes starting inside the selection; delete removes/truncates any note overlapping the range and works whether or not Selection-on is ticked (the start/end boxes are the range); delete is undoable. Copy takes the notes overlapping the range (clipped to it, with their overrides); Paste insert shifts later notes to make room and is undoable — repeat it to build verses/choruses. Ctrl/Cmd+C copies the selection when Selection is on (embellishments and drawn notes included), otherwise copies the selected note's embellishment; Ctrl/Cmd+V pastes whichever was copied last, Ctrl/Cmd+Shift+C/V always copy/paste embellishments (not while typing in a box).</span>
+</div>
+<div class="row" id="pruneBar">
+<span class="note"><b>Duration repair:</b> overlaps are allowed and sometimes wanted; prune only chops checked voices at the next attack in the same line.</span>
+<span id="pruneVoices"></span>
+<button id="pruneBtn">Prune overlaps (checked voices)</button>
+<button id="pruneRevert" disabled>Revert prune</button>
+<button id="trimCursorBtn">Trim/extend selected note to cursor</button>
+<label><input type="checkbox" id="snapDuration"> Snap end to standard duration</label>
+<span class="note" id="pruneStatus" role="status"></span>
+</div>
+<div class="row" id="splitDrawBar">
+<span class="note"><b>Arpeggiate / draw:</b> arpeggiate the selected voice note (drawn notes too), or draw free notes in one voice.</span>
+<label>Arpeggiate into <select id="splitCount" aria-label="Number of notes to arpeggiate into"><option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option></select></label>
+<label>Step <select id="splitStep"><option value="deg1">+1 degree</option><option value="deg2">+2 degrees</option><option value="recipe">recipe interval</option></select></label>
+<button id="splitBtn">Arpeggiate selected voice note</button>
+<button id="undoLastBtn" disabled>Undo last action</button>
+<label><input type="checkbox" id="drawMode"> Draw notes</label>
+<label>Draw voice <select id="drawVoice"></select></label>
+<button id="deleteDrawnBtn">Delete selected drawn note</button>
+<button id="deleteSelectedNoteBtn">Delete selected note (whole chord)</button>
+<span class="note"><b>Delete voices:</b></span><span id="deleteVoices"></span>
+<button id="deleteVoicesBtn">Delete checked voices' notes</button>
+<button id="restoreVoicesBtn" disabled>Restore deleted voices</button>
+<span class="note" id="editStatus" role="status"></span>
+</div>
+<div class="row" id="embellishBar">
+<span class="note"><b>Embellishments:</b> apply to the selected voice note (drawn notes too); discrete figures export as events, slide/oscillation export their parameters. Copy/paste works for every type (strum, grace/kan, slide/meend, tremolo, trill, andolan, kampita, murki, arpeggiate): paste onto a note, a whole voice, or the selection range. Selection copy/paste also carries embellishments and drawn notes intact.</span>
+<label>Type <select id="embType">
+<option value="strum">Strum (chord)</option>
+<option value="grace">Grace note / kan</option>
+<option value="slide">Slide / meend</option>
+<option value="tremolo">Tremolo</option>
+<option value="trill">Trill</option>
+<option value="andolan">Andolan (slow oscillation)</option>
+<option value="kampita">Kampita (fast shake)</option>
+<option value="murki">Murki / khatka (turn cluster)</option>
+</select></label>
+<label>Count <select id="embCount"><option>3</option><option>4</option><option selected>6</option><option>8</option><option>12</option><option>16</option></select></label>
+<label>Spacing <select id="embMs"><option>15</option><option selected>30</option><option>60</option><option>90</option><option>120</option></select> ms</label>
+<label>Direction <select id="embDir"><option value="up">up (low first)</option><option value="down">down (high first)</option></select></label>
+<label>Rate <select id="embRate"><option>0.5</option><option selected>0.8</option><option>1.2</option><option>3</option><option>6</option><option>9</option></select> Hz</label>
+<label>Depth <select id="embDepth"><option>15</option><option>25</option><option selected>35</option><option>50</option><option>75</option></select> cents</label>
+<button id="embBtn">Apply embellishment</button>
+<button id="meendVoiceBtn" title="Slide/meend every note transition in the selected voice (melody if no voice selected)">Meend voice</button>
+<button id="meendSelectionBtn" title="Slide/meend note transitions in the selected voice within the selection range">Meend voice in selection</button>
+<button id="embCopyBtn" title="Copy the embellishment on the selected note (type + parameters). If a note has both a strum and a voice embellishment, the Type selector chooses which one copies. Ctrl/Cmd+C when Selection is off; Ctrl/Cmd+Shift+C always.">Copy embellishment</button>
+<button id="embPasteBtn" disabled title="Paste the copied embellishment onto the selected note (Ctrl/Cmd+V after copying an embellishment; Ctrl/Cmd+Shift+V always)">Paste embellishment</button>
+<button id="embPasteVoiceBtn" disabled title="Paste the copied embellishment onto every note in the selected voice (strum: every chord; slide/meend: every transition)">Paste to voice</button>
+<button id="embPasteSelectionBtn" disabled title="Paste the copied embellishment onto notes in the selected voice inside the selection range (strum: chords in the range)">Paste in selection</button>
+<span class="note" id="embStatus" role="status"></span>
+</div>
+<div class="row" id="sectionBar">
+<span class="note"><b>Sections:</b></span>
+<input type="text" id="sectionName" size="18" placeholder="e.g. Half Verse">
+<button id="sectionAdd">Add section at cursor</button>
+<span id="sectionList"></span>
+<span class="note">Sections export as {name,start,end} for Score2.</span>
 </div>
 <div class="stacklayout">
 <div class="voicerail" id="voiceRail"></div>
@@ -278,7 +336,7 @@ body.record-layout .chordsummary{font-size:15px}
 </div>
 <div id="chordChartBody"></div>
 </div>
-<p class="note graphnote">Graph: time across, pitch up (vertical zoom = px per semitone / 100 cents). Noteheads are fixed size at every zoom; the tail shows duration. Fit all voices / Auto-fit height makes the graph tall enough for every voice including bass. Drag the grip under the graph to set its height (double-click resets); Screen-record layout fits graph + chord chart into one screen for MKV recording (Esc exits). Scroll both ways; the timeline runs to 600 s. Click a note to edit its chord (cursor moves to it and the graph scrolls it into view); click empty graph to move the cursor and deselect (Esc or Deselect all does the same); click ruler to move the cursor; drag across the graph or ruler to select a range. The cursor line advances during playback. Colors match the voice rail; ghosted notes are silent.</p>
+<p class="note graphnote">Graph: time across, pitch up (vertical zoom = px per semitone / 100 cents). Noteheads are fixed size at every zoom; the tail shows duration. Fit all voices / Auto-fit height makes the graph tall enough for every voice including bass. Drag the grip under the graph to set its height (double-click resets); Screen-record layout fits graph + chord chart into one screen for MKV recording (Esc exits). Scroll both ways; the timeline runs to 600 s. Click a note to edit its chord (nearest pitch wins; click again at the same spot to cycle stacked notes; no auto-scroll, cursor stays put); click empty graph to move the cursor, selection kept for Trim/extend (Esc or Deselect all clears it); click ruler to move the cursor; drag across the graph or ruler to select a range. The cursor line advances during playback. Colors match the voice rail; ghosted notes are silent.</p>
 </div>
 <div class="inspector" id="inspector"></div>
 </div>
@@ -1001,7 +1059,7 @@ function panEqualPowerGains(pan) {
 // With closeGap, notes starting at/after b shift earlier by b-a.
 // Overrides of deleted notes are removed. Range overrides are
 // trimmed/split (gap) or time-mapped (close gap); empty ones drop.
-function deleteRangeFromMelody(melody, overrides, rangeOverrides, a, b, closeGap) {
+function deleteRangeFromMelody(melody, overrides, rangeOverrides, a, b, closeGap, extras) {
   var len = b - a;
   var out = [], deleted = 0, truncated = 0, shifted = 0, continued = 0;
   var newOverrides = {};
@@ -1061,7 +1119,69 @@ function deleteRangeFromMelody(melody, overrides, rangeOverrides, a, b, closeGap
     }
   });
   out.sort(function (x, y) { return x.start - y.start; });
+  // Embellishment state must travel with the edit, never vanish:
+  // pieces/drawn notes are clipped to what survives outside [a,b),
+  // shifted earlier when the gap closes, and a spanning note's
+  // right-hand pieces move to its continuation id.
+  extras = extras || {};
+  var keptIds = {}; out.forEach(function (e) { keptIds[e.id] = true; });
+  function mapPieces(pieces) {
+    var mapped = [];
+    (pieces || []).forEach(function (pc) {
+      var ps = pc.start, pe = pc.start + pc.duration;
+      [[ps, Math.min(pe, a), 0], [Math.max(ps, b), pe, closeGap ? -len : 0]]
+        .forEach(function (seg) {
+          if (seg[1] <= seg[0]) return;
+          var np = JSON.parse(JSON.stringify(pc));
+          np.start = seg[0] + seg[2]; np.duration = seg[1] - seg[0];
+          mapped.push(np);
+        });
+    });
+    return mapped;
+  }
+  var newReps = {};
+  Object.keys(extras.voiceReplacements || {}).forEach(function (id) {
+    var byVoice = extras.voiceReplacements[id], dest = {};
+    Object.keys(byVoice).forEach(function (v) {
+      var pieces = mapPieces(byVoice[v]);
+      // Right-hand pieces of a spanning note belong to its continuation.
+      var left = pieces.filter(function (pc) { return pc.start < a; });
+      var right = pieces.filter(function (pc) { return pc.start >= a; });
+      if (keptIds[id] && left.length) (dest[v] = dest[v] || []).push.apply(dest[v], left);
+      var contId = id + "-cont";
+      if (!closeGap && keptIds[contId] && right.length) {
+        newReps[contId] = newReps[contId] || {};
+        (newReps[contId][v] = newReps[contId][v] || []).push.apply(newReps[contId][v], right);
+      } else if (keptIds[id] && right.length) {
+        (dest[v] = dest[v] || []).push.apply(dest[v], right);
+      }
+    });
+    if (Object.keys(dest).length) newReps[id] = Object.assign(newReps[id] || {}, dest);
+  });
+  function filterKeyed(src) {
+    var dst = {};
+    Object.keys(src || {}).forEach(function (id) {
+      if (keptIds[id]) dst[id] = JSON.parse(JSON.stringify(src[id]));
+      var contId = id + "-cont";
+      if (!closeGap && keptIds[contId] && src[id])
+        dst[contId] = JSON.parse(JSON.stringify(src[id]));
+    });
+    return dst;
+  }
+  var newDrawn = [];
+  (extras.drawnNotes || []).forEach(function (n, i) {
+    mapPieces([n]).forEach(function (piece, j) {
+      var nd = JSON.parse(JSON.stringify(n));
+      nd.start = piece.start; nd.duration = piece.duration;
+      if (j > 0) nd.id = n.id + "-cont";
+      newDrawn.push(nd);
+    });
+  });
   return {melody: out, overrides: newOverrides, rangeOverrides: newRanges,
+          durationOverrides: filterKeyed(extras.durationOverrides),
+          voiceReplacements: newReps,
+          startOffsets: filterKeyed(extras.startOffsets),
+          drawnNotes: newDrawn,
           deletedCount: deleted, truncatedCount: truncated,
           shiftedCount: shifted, continuedCount: continued};
 }
@@ -1079,7 +1199,8 @@ function deleteRangeFromMelody(melody, overrides, rangeOverrides, a, b, closeGap
 // the inserted block. Range overrides at/after t shift; one
 // spanning t splits around the block. Refused whole if the result
 // would pass the 600 s cap — never a partial paste.
-function copySelectionFromMelody(melody, overrides, rangeOverrides, a, b) {
+function copySelectionFromMelody(melody, overrides, rangeOverrides, a, b, extras) {
+  extras = extras || {};
   var notes = [];
   (melody || []).forEach(function (ev) {
     if (ev.duration === null || ev.duration === undefined) return;
@@ -1092,6 +1213,33 @@ function copySelectionFromMelody(melody, overrides, rangeOverrides, a, b) {
     note.duration = clippedEnd - clippedStart;
     if (overrides && overrides[ev.id])
       note.override = JSON.parse(JSON.stringify(overrides[ev.id]));
+    // Embellishments ride along: per-voice replacement figures
+    // (grace/tremolo/trill/murki/slide/andolan/kampita/arpeggiate),
+    // duration overrides (prune/trim), and strum start offsets.
+    if (extras.durationOverrides && extras.durationOverrides[ev.id]) {
+      note.durationOverrides = {};
+      Object.keys(extras.durationOverrides[ev.id]).forEach(function (v) {
+        note.durationOverrides[v] = Math.min(
+          extras.durationOverrides[ev.id][v], note.duration);
+      });
+    }
+    if (extras.voiceReplacements && extras.voiceReplacements[ev.id]) {
+      var reps = {};
+      Object.keys(extras.voiceReplacements[ev.id]).forEach(function (v) {
+        var pieces = [];
+        (extras.voiceReplacements[ev.id][v] || []).forEach(function (pc) {
+          var ps = Math.max(pc.start, a), pe = Math.min(pc.start + pc.duration, b);
+          if (pe <= ps) return;
+          var np = JSON.parse(JSON.stringify(pc));
+          np.start = ps - a; np.duration = pe - ps;
+          pieces.push(np);
+        });
+        if (pieces.length) reps[v] = pieces;
+      });
+      if (Object.keys(reps).length) note.voiceReplacements = reps;
+    }
+    if (extras.startOffsets && extras.startOffsets[ev.id])
+      note.startOffsets = JSON.parse(JSON.stringify(extras.startOffsets[ev.id]));
     notes.push(note);
   });
   notes.sort(function (x, y) { return x.start - y.start; });
@@ -1103,11 +1251,20 @@ function copySelectionFromMelody(melody, overrides, rangeOverrides, a, b) {
     nr.start = cs - a; nr.end = ce - a;
     ranges.push(nr);
   });
+  var drawn = [];
+  (extras.drawnNotes || []).forEach(function (n) {
+    var cs = Math.max(n.start, a), ce = Math.min(n.start + n.duration, b);
+    if (ce <= cs) return;
+    var nd = JSON.parse(JSON.stringify(n));
+    nd.start = cs - a; nd.duration = ce - cs;
+    drawn.push(nd);
+  });
+  drawn.sort(function (x, y) { return x.start - y.start; });
   return {duration: b - a, sourceStart: a, sourceEnd: b,
-          notes: notes, rangeOverrides: ranges};
+          notes: notes, rangeOverrides: ranges, drawnNotes: drawn};
 }
 function pasteInsertIntoMelody(melody, overrides, rangeOverrides,
-                               clipboard, at, idPrefix, cap) {
+                               clipboard, at, idPrefix, cap, extras) {
   var limit = cap || RECORDING_CAP_SECONDS;
   if (!clipboard || !(clipboard.duration > 0))
     return {error: "nothing copied yet"};
@@ -1125,10 +1282,45 @@ function pasteInsertIntoMelody(melody, overrides, rangeOverrides,
   Object.keys(overrides || {}).forEach(function (k) {
     newOverrides[k] = JSON.parse(JSON.stringify(overrides[k]));
   });
+  // Embellishment state keyed by note id: shifted notes keep theirs
+  // (ids unchanged); a note split around the block shares/splits its
+  // figure with the continuation; pasted notes get fresh copies.
+  extras = extras || {};
+  var newDurOv = JSON.parse(JSON.stringify(extras.durationOverrides || {}));
+  var newReps = JSON.parse(JSON.stringify(extras.voiceReplacements || {}));
+  var newOffs = JSON.parse(JSON.stringify(extras.startOffsets || {}));
+  function splitReplacements(id, contId) {
+    if (!newReps[id]) return;
+    var left = {}, right = {};
+    Object.keys(newReps[id]).forEach(function (v) {
+      (newReps[id][v] || []).forEach(function (pc) {
+        var pe = pc.start + pc.duration;
+        if (pe <= at) { (left[v] = left[v] || []).push(pc); return; }
+        if (pc.start >= at) {
+          var rp = JSON.parse(JSON.stringify(pc)); rp.start = pc.start + dur;
+          (right[v] = right[v] || []).push(rp); return;
+        }
+        var lp = JSON.parse(JSON.stringify(pc)); lp.duration = at - pc.start;
+        (left[v] = left[v] || []).push(lp);
+        var cp = JSON.parse(JSON.stringify(pc));
+        cp.start = at + dur; cp.duration = pe - at;
+        (right[v] = right[v] || []).push(cp);
+      });
+    });
+    if (Object.keys(left).length) newReps[id] = left; else delete newReps[id];
+    if (Object.keys(right).length) newReps[contId] = right;
+  }
   (melody || []).forEach(function (ev, i) {
     var e = JSON.parse(JSON.stringify(ev));
     var start = e.start, end = start + (e.duration || 0);
-    if (start >= at) { e.start = start + dur; shifted++; out.push(e); return; }
+    if (start >= at) {
+      e.start = start + dur; shifted++; out.push(e);
+      // Replacement pieces are absolute-time: shift with their note.
+      if (newReps[ev.id]) Object.keys(newReps[ev.id]).forEach(function (v) {
+        newReps[ev.id][v].forEach(function (pc) { pc.start += dur; });
+      });
+      return;
+    }
     if (end > at) {
       var cont = JSON.parse(JSON.stringify(e));
       cont.id = prefix + "-cont" + i;
@@ -1137,6 +1329,11 @@ function pasteInsertIntoMelody(melody, overrides, rangeOverrides,
       out.push(e); out.push(cont);
       if (newOverrides[ev.id])
         newOverrides[cont.id] = JSON.parse(JSON.stringify(newOverrides[ev.id]));
+      if (newDurOv[ev.id])
+        newDurOv[cont.id] = JSON.parse(JSON.stringify(newDurOv[ev.id]));
+      if (newOffs[ev.id])
+        newOffs[cont.id] = JSON.parse(JSON.stringify(newOffs[ev.id]));
+      splitReplacements(ev.id, cont.id);
       return;
     }
     out.push(e);
@@ -1153,14 +1350,30 @@ function pasteInsertIntoMelody(melody, overrides, rangeOverrides,
     right.start = at + dur; right.end = r.end + dur;
     if (right.end > right.start) newRanges.push(right);
   });
-  var pasted = 0;
+  var pasted = 0, pastedEmb = 0;
   (clipboard.notes || []).forEach(function (note, i) {
     var e = JSON.parse(JSON.stringify(note));
     var ov = e.override; delete e.override;
+    var dOv = e.durationOverrides; delete e.durationOverrides;
+    var reps = e.voiceReplacements; delete e.voiceReplacements;
+    var offs = e.startOffsets; delete e.startOffsets;
     e.id = prefix + "-n" + i;
     e.start = at + note.start;
     out.push(e); pasted++;
     if (ov) newOverrides[e.id] = JSON.parse(JSON.stringify(ov));
+    if (dOv) { newDurOv[e.id] = JSON.parse(JSON.stringify(dOv)); pastedEmb++; }
+    if (offs) { newOffs[e.id] = JSON.parse(JSON.stringify(offs)); pastedEmb++; }
+    if (reps) {
+      var placed = {};
+      Object.keys(reps).forEach(function (v) {
+        placed[v] = reps[v].map(function (pc) {
+          var np = JSON.parse(JSON.stringify(pc));
+          np.start = at + pc.start;
+          return np;
+        });
+      });
+      newReps[e.id] = placed; pastedEmb++;
+    }
   });
   (clipboard.rangeOverrides || []).forEach(function (r, i) {
     var nr = JSON.parse(JSON.stringify(r));
@@ -1168,9 +1381,40 @@ function pasteInsertIntoMelody(melody, overrides, rangeOverrides,
     nr.start = at + r.start; nr.end = at + r.end;
     newRanges.push(nr);
   });
+  // Drawn notes: existing ones shift/split around the block exactly
+  // like melody notes; copied ones land with fresh ids, embellished
+  // figures (glide/osc/tag) intact.
+  var newDrawn = [];
+  (extras.drawnNotes || []).forEach(function (n, i) {
+    var e = JSON.parse(JSON.stringify(n));
+    var end = e.start + e.duration;
+    if (e.start >= at) { e.start += dur; newDrawn.push(e); return; }
+    if (end > at) {
+      var cont = JSON.parse(JSON.stringify(e));
+      cont.id = prefix + "-drawncont" + i;
+      cont.start = at + dur; cont.duration = end - at;
+      e.duration = at - e.start;
+      newDrawn.push(e); newDrawn.push(cont);
+      return;
+    }
+    newDrawn.push(e);
+  });
+  var pastedDrawn = 0;
+  (clipboard.drawnNotes || []).forEach(function (n, i) {
+    var e = JSON.parse(JSON.stringify(n));
+    e.id = prefix + "-drawn" + i;
+    e.start = at + n.start;
+    newDrawn.push(e); pastedDrawn++;
+    if (e.embellishment || e.glide || e.osc) pastedEmb++;
+  });
+  newDrawn.sort(function (x, y) { return x.start - y.start; });
   out.sort(function (x, y) { return x.start - y.start; });
   return {melody: out, overrides: newOverrides, rangeOverrides: newRanges,
-          pastedCount: pasted, shiftedCount: shifted, splitCount: split,
+          durationOverrides: newDurOv, voiceReplacements: newReps,
+          startOffsets: newOffs, drawnNotes: newDrawn,
+          pastedCount: pasted, pastedDrawnCount: pastedDrawn,
+          pastedEmbCount: pastedEmb,
+          shiftedCount: shifted, splitCount: split,
           at: at, duration: dur, resultEnd: resultEnd};
 }
 
@@ -1613,7 +1857,7 @@ function musicXmlString(events, title) {
 }
 
 // ---------- UI state and audio ----------
-var state = {melody: [], trackLabel: "", bassVoices: defaultBassVoices(), recipe: defaultStackRecipe(), overrides: {}, rangeOverrides: [], inspector: {kind: "range"}, inspectorNoteId: null, pxPerSec: 40, pxPerSemi: 10, autoFitGraph: true, graphHeight: null, recordLayout: false, harmonySource: "stack", basicIntervalOverrides: {}, basic: {mode: "triad", shape: "triad", totalVoices: 3, direction: "above", fillVoices: true, v7Minor: true, minDuration: 0}, basicVoiceOn: [true,true,true,true,true,true,true,true,true,true,true,true], basicVoicePan: [0,0,0,0,0,0,0,0,0,0,0,0], panMode: "manual", spread: 60, bakePanWav: false, cursorTime: 0, clipboard: null, pasteCounter: 0, chordRootMode: "melody", chordShowSilent: false, playheadRaf: null, playheadInfo: null, undoStack: [], recording: false, recStart: 0, recOffset: 0, recCapTimer: null, open: {}, playingTimers: [], clickTimer: null};
+var state = {melody: [], trackLabel: "", bassVoices: defaultBassVoices(), recipe: defaultStackRecipe(), overrides: {}, rangeOverrides: [], inspector: {kind: "range"}, inspectorNoteId: null, selectedVoice: null, lastGraphClick: null, pxPerSec: 40, pxPerSemi: 10, autoFitGraph: true, graphHeight: null, recordLayout: false, harmonySource: "stack", basicIntervalOverrides: {}, basic: {mode: "triad", shape: "triad", totalVoices: 3, direction: "above", fillVoices: true, v7Minor: true, minDuration: 0}, basicVoiceOn: [true,true,true,true,true,true,true,true,true,true,true,true], basicVoicePan: [0,0,0,0,0,0,0,0,0,0,0,0], panMode: "manual", spread: 60, bakePanWav: false, cursorTime: 0, clipboard: null, pasteCounter: 0, chordRootMode: "melody", chordShowSilent: false, playheadRaf: null, playheadInfo: null, undoStack: [], recording: false, recStart: 0, recOffset: 0, recCapTimer: null, open: {}, playingTimers: [], clickTimer: null, sections: [], durationOverrides: {}, pruneRevert: null, voiceReplacements: {}, drawnNotes: [], deletedVoices: [], startOffsets: {}, drawPreview: null, embClipboard: null, lastClipboardKind: null};
 var audioCtx = null, masterGain = null;
 function $(id) { return document.getElementById(id); }
 function nowSeconds() { return performance.now() / 1000; }
@@ -1981,7 +2225,30 @@ function makeVoicingOscs(ctx, freq, voicing, dest) {
   });
   return oscs;
 }
-function playNoteAudio(midi, keyId, freq, pan) {
+// Glide (meend) + oscillation (andolan/kampita) via detune, so every
+// oscillator of the voice moves together. Works live and offline.
+function schedulePitchMod(ctx, oscs, t0, durSec, ev) {
+  if (!ev || (!ev.glide && !ev.osc)) return;
+  var dur = Math.max(0.05, durSec || 0.25);
+  oscs.forEach(function (o) {
+    if (!o.detune) return;
+    if (ev.glide) {
+      var base = o.detune.value || 0;
+      o.detune.setValueAtTime(base, t0);
+      o.detune.linearRampToValueAtTime(base + (ev.glide.cents || 0), t0 + dur);
+    }
+  });
+  if (ev.osc) {
+    var lfo = ctx.createOscillator(); lfo.type = "sine";
+    lfo.frequency.value = ev.osc.rateHz || 0.8;
+    var lg = ctx.createGain(); lg.gain.value = ev.osc.depthCents || 35;
+    lfo.connect(lg);
+    oscs.forEach(function (o) { if (o.detune) lg.connect(o.detune); });
+    lfo.start(t0); try { lfo.stop(t0 + dur + 0.25); } catch (e) {}
+    oscs.push(lfo);
+  }
+}
+function playNoteAudio(midi, keyId, freq, pan, ev) {
   var ctx = getAudio(), sel = $("waveform").value;
   if (freq === undefined || freq === null) freq = freqForMidi(midi);
   // Per-voice pan: equal-power StereoPannerNode; centered voices
@@ -1993,6 +2260,7 @@ function playNoteAudio(midi, keyId, freq, pan) {
   }
   if (isExplorerVoice(sel)) {
     var voice = buildVoice(ctx, freq, explorerSpec(sel.slice(4)), EXPLORER_ADSR, dest, undefined, EXPLORER_FX);
+    schedulePitchMod(ctx, voice.oscs, ctx.currentTime, ev && ev.duration, ev);
     state.open[keyId] = {midi: midi, oscs: voice.oscs, gain: voice.gain, ctx: ctx, explorer: true};
     return;
   }
@@ -2001,7 +2269,8 @@ function playNoteAudio(midi, keyId, freq, pan) {
   applyVoicingEnvelope(gain, t, t + 0.1, voicing);
   gain.connect(dest);
   var oscs = makeVoicingOscs(ctx, freq, voicing, gain);
-  oscs.forEach(function (o) { o.start(); });
+  schedulePitchMod(ctx, oscs, t, ev && ev.duration, ev);
+  oscs.forEach(function (o) { try { o.start(); } catch (e) {} });
   state.open[keyId] = {midi: midi, oscs: oscs, gain: gain, ctx: ctx};
 }
 function stopNoteAudio(keyId) {
@@ -2123,7 +2392,7 @@ function captureUndo() {
                     basicIntervalOverrides: state.basicIntervalOverrides,
                     panMode: state.panMode, spread: state.spread,
                     bassVoices: state.bassVoices, trackLabel: state.trackLabel,
-                    bakePanWav: state.bakePanWav,
+                    bakePanWav: state.bakePanWav, sections: state.sections, durationOverrides: state.durationOverrides, voiceReplacements: state.voiceReplacements, drawnNotes: state.drawnNotes, deletedVoices: state.deletedVoices, startOffsets: state.startOffsets,
                     melody: state.melody,
                     inspectorNoteId: state.inspectorNoteId,
                     inspector: state.inspector, cursorTime: state.cursorTime,
@@ -2134,7 +2403,7 @@ function captureUndo() {
 function pushUndoSnapshot(snap) {
   state.undoStack.push(snap || captureUndo());
   if (state.undoStack.length > 50) state.undoStack.shift();
-  $("undoBtn").disabled = false;
+  $("undoBtn").disabled = false; updateEditButtons();
 }
 function pushUndo() { pushUndoSnapshot(null); }
 $("undoBtn").addEventListener("click", function () {
@@ -2155,6 +2424,7 @@ $("undoBtn").addEventListener("click", function () {
   if (snap.panMode) state.panMode = snap.panMode;
   if (snap.spread !== undefined) state.spread = snap.spread;
   if (snap.bakePanWav !== undefined) state.bakePanWav = snap.bakePanWav;
+  state.sections = snap.sections || []; state.durationOverrides = snap.durationOverrides || {}; state.voiceReplacements = snap.voiceReplacements || {}; state.drawnNotes = snap.drawnNotes || []; state.deletedVoices = snap.deletedVoices || []; state.startOffsets = snap.startOffsets || {}; renderPruneVoices(); renderSections();
   if (snap.melody) state.melody = snap.melody;
   if (snap.inspector) state.inspector = snap.inspector;
   state.inspectorNoteId = snap.inspectorNoteId || null;
@@ -2167,7 +2437,7 @@ $("undoBtn").addEventListener("click", function () {
     $("selEnd").value = snap.selection.end;
   }
   syncPanControls();
-  $("undoBtn").disabled = state.undoStack.length === 0;
+  $("undoBtn").disabled = state.undoStack.length === 0; updateEditButtons();
   refreshAll();
 });
 function melodyFracMidi(ev) {
@@ -2296,6 +2566,331 @@ function basicEditedForNote(ev, sc, ov) {
     state.basicIntervalOverrides, ov ? ov.voices : null, sc.steps, sc.bellMidi);
   return {base: base, edited: edited};
 }
+function applyDurationOverrides(out) {
+  out.forEach(function (e) {
+    var o = state.durationOverrides[e.sourceId];
+    if (o && o[e.voice] !== undefined) e.duration = o[e.voice];
+  });
+  return out;
+}
+function applyVoiceEdits(out) {
+  var result = out.filter(function (e) {
+    var r = state.voiceReplacements[e.sourceId];
+    return !(r && r[e.voice]);
+  });
+  Object.keys(state.voiceReplacements).forEach(function (sourceId) {
+    var byVoice = state.voiceReplacements[sourceId];
+    Object.keys(byVoice).forEach(function (voice) {
+      var orig = out.filter(function (e) { return e.sourceId === sourceId && e.voice === +voice; })[0];
+      if (!orig) return;
+      byVoice[voice].forEach(function (n, i) {
+        var mb = freqToMidiBend(n.freq);
+        result.push(Object.assign({}, orig, {id: sourceId + "-v" + voice + "-split" + i,
+          start: n.start, duration: n.duration, freq: n.freq, fracMidi: n.fracMidi,
+          midi: mb.midi, bendCents: mb.bendCents, label: noteNameForMidi(mb.midi), split: true,
+          velocity: n.velocity !== undefined ? n.velocity : orig.velocity,
+          glide: n.glide || undefined, osc: n.osc || undefined,
+          embellishment: n.embellishment || undefined, embParams: n.embParams || undefined}));
+      });
+    });
+  });
+  (state.drawnNotes || []).forEach(function (n) {
+    var mb = freqToMidiBend(n.freq), def = bassDefForVoice(n.voice);
+    result.push({id: n.id, sourceId: n.id, voice: n.voice, isMelody: n.voice === effectiveMelodySlot(),
+      isBass: !!def, voiceLabel: def ? def.label : undefined, sounding: true,
+      pan: effectivePanForVoice(n.voice), label: noteNameForMidi(mb.midi), freq: n.freq,
+      fracMidi: n.fracMidi, midi: mb.midi, bendCents: mb.bendCents,
+      velocity: n.velocity || 100, start: n.start, duration: n.duration, drawn: true,
+      glide: n.glide || undefined, osc: n.osc || undefined,
+      embellishment: n.embellishment || undefined, embParams: n.embParams || undefined});
+  });
+  result.forEach(function (e) {
+    var off = state.startOffsets && state.startOffsets[e.sourceId];
+    if (off && off[e.voice]) { e.start += off[e.voice]; e.strummed = true; }
+  });
+  return filterDeletedVoices(result, state.deletedVoices).sort(function (a, b) { return a.start - b.start || a.voice - b.voice; });
+}
+// Pure: drop every event in deleted voices (whole-piece voice delete).
+function filterDeletedVoices(events, deletedVoices) {
+  var del = {}; (deletedVoices || []).forEach(function (v) { del[v] = true; });
+  return events.filter(function (e) { return !del[e.voice]; });
+}
+// Pure split: N equal notes stepping by interval each step.
+function splitNoteEvents(ev, count, interval, steps, bellMidi) {
+  var out = [], dur = ev.duration / count, frac = ev.fracMidi;
+  for (var i = 0; i < count; i++) {
+    if (i > 0) frac = stackApplyInterval(frac, interval, steps, bellMidi, 1);
+    out.push({start: ev.start + i * dur, duration: dur, fracMidi: frac,
+      freq: 440 * Math.pow(2, (frac - 69) / 12), embellishment: "arpeggiate",
+      embParams: {count: count}});
+  }
+  return out;
+}
+// Pure embellishments on one voice note. Discrete figures return
+// replacement pieces (exported as events); slide/andolan/kampita
+// return one piece carrying glide/osc params for playback + export.
+// params: {count, ms, rate, depthCents, nextFracMidi}
+function embellishNoteEvents(ev, kind, params, steps, bellMidi) {
+  params = params || {};
+  var count = Math.max(2, params.count || 6);
+  var embParams = {count: count, ms: params.ms || null,
+    rate: params.rate || null, depthCents: params.depthCents || null};
+  function piece(start, duration, frac, extra) {
+    var n = {start: start, duration: duration, fracMidi: frac,
+      freq: 440 * Math.pow(2, (frac - 69) / 12), embellishment: kind,
+      embParams: JSON.parse(JSON.stringify(embParams))};
+    if (extra) Object.assign(n, extra);
+    return n;
+  }
+  function deg(frac, d) {
+    return stackApplyInterval(frac, {type: "deg", value: Math.abs(d)}, steps, bellMidi, d < 0 ? -1 : 1);
+  }
+  if (kind === "grace") {
+    var gd = Math.max(0.04, Math.min(0.18, (params.ms || 90) / 1000));
+    var gs = Math.max(0, ev.start - gd);
+    return [piece(gs, Math.max(0.02, ev.start - gs), deg(ev.fracMidi, 1), {velocity: 70}),
+            piece(ev.start, ev.duration, ev.fracMidi)];
+  }
+  if (kind === "tremolo" || kind === "trill") {
+    var out = [], dur = ev.duration / count, upper = deg(ev.fracMidi, 1);
+    for (var i = 0; i < count; i++) {
+      var frac = (kind === "trill" && i % 2 === 1 && i < count - 1) ? upper : ev.fracMidi;
+      out.push(piece(ev.start + i * dur, dur, frac, {velocity: i === 0 ? 100 : 88}));
+    }
+    return out;
+  }
+  if (kind === "murki") {
+    var cluster = Math.min(ev.duration * 0.6, 0.28), cd = cluster / 4;
+    var pat = [1, 0, -1, 0], res = [];
+    pat.forEach(function (d, i) {
+      res.push(piece(ev.start + i * cd, cd, d === 0 ? ev.fracMidi : deg(ev.fracMidi, d),
+        {velocity: 85}));
+    });
+    if (ev.duration > cluster)
+      res.push(piece(ev.start + cluster, ev.duration - cluster, ev.fracMidi));
+    return res;
+  }
+  if (kind === "slide") {
+    var toFrac = params.nextFracMidi !== undefined && params.nextFracMidi !== null
+      ? params.nextFracMidi : deg(ev.fracMidi, 1);
+    var cents = Math.round((toFrac - ev.fracMidi) * 100);
+    embParams.cents = cents;
+    return [piece(ev.start, ev.duration, ev.fracMidi,
+      {glide: {toFracMidi: toFrac, toFreq: 440 * Math.pow(2, (toFrac - 69) / 12),
+               cents: cents, curve: "linear",
+               seconds: ev.duration}})];
+  }
+  if (kind === "andolan" || kind === "kampita") {
+    var rate = params.rate || (kind === "kampita" ? 6 : 0.8);
+    if (kind === "kampita" && rate < 3) rate = 6;
+    var depth = params.depthCents || (kind === "kampita" ? 50 : 35);
+    embParams.rate = rate; embParams.depthCents = depth;
+    return [piece(ev.start, ev.duration, ev.fracMidi,
+      {osc: {kind: kind, rateHz: rate, depthCents: depth, shape: "sine"}})];
+  }
+  return [piece(ev.start, ev.duration, ev.fracMidi)];
+}
+// Pure strum offsets: {voice: seconds} staggering chord voices by
+// pitch, low-first (up) or high-first (down).
+function strumOffsets(chordEvents, ms, direction) {
+  var sorted = chordEvents.slice().sort(function (a, b) { return a.fracMidi - b.fracMidi; });
+  if (direction === "down") sorted.reverse();
+  var out = {};
+  sorted.forEach(function (e, i) { out[e.voice] = i * (ms || 30) / 1000; });
+  return out;
+}
+// Pure: plan meend transitions in one voice. Whole voice when range
+// is null; in selection, both notes must start inside [a,b). Each
+// note glides to the next later note in the same voice; same-pitch
+// transitions are skipped (nothing to slide).
+function planMeendTransitions(events, voice, range) {
+  var list = events.filter(function (e) { return e.voice === voice; })
+    .slice().sort(function (a, b) { return a.start - b.start; });
+  var plan = [], skippedSame = 0;
+  list.forEach(function (e, i) {
+    if (range && !(e.start >= range.a && e.start < range.b)) return;
+    var next = null;
+    for (var j = i + 1; j < list.length; j++)
+      if (list[j].start > e.start + 0.001) { next = list[j]; break; }
+    if (!next) return;
+    if (range && !(next.start >= range.a && next.start < range.b)) return;
+    var cents = Math.round((next.fracMidi - e.fracMidi) * 100);
+    if (Math.abs(cents) < 1) { skippedSame++; return; }
+    plan.push({event: e, next: next, glide: {toFracMidi: next.fracMidi,
+      toFreq: next.freq, cents: cents, curve: "linear", seconds: e.duration}});
+  });
+  return {plan: plan, skippedSame: skippedSame, voiceNotes: list.length};
+}
+// ----- Embellishment copy/paste (pure) -----
+// A copied embellishment is {kind, params, pattern, baseDuration}:
+// kind+params re-apply musically on any note (grace spacing, count,
+// rate/depth, slide cents, strum ms/direction); pattern is the exact
+// relative figure (start/duration ratios, pitch cents from the base
+// note) so arpeggiate and older figures paste faithfully too.
+var EMBELLISHMENT_LABELS = {strum: "Strum", grace: "Grace note / kan",
+  slide: "Slide / meend", tremolo: "Tremolo", trill: "Trill",
+  andolan: "Andolan", kampita: "Kampita", murki: "Murki / khatka",
+  arpeggiate: "Arpeggiate"};
+function embellishmentLabel(kind) {
+  return EMBELLISHMENT_LABELS[kind] || kind || "Embellishment";
+}
+function sortedPieces(pieces) {
+  return (pieces || []).slice().sort(function (a, b) {
+    return a.start - b.start || a.fracMidi - b.fracMidi; });
+}
+// Reconstruct the plain note an embellished figure was made from.
+function baseNoteFromPieces(pieces) {
+  var list = sortedPieces(pieces);
+  if (!list.length) return null;
+  var kind = list[0].embellishment ||
+    (list[0].glide ? "slide" : list[0].osc ? list[0].osc.kind : null);
+  var first = list[0], last = list[list.length - 1];
+  var base = {start: first.start, duration: last.start + last.duration - first.start,
+              fracMidi: first.fracMidi, velocity: first.velocity};
+  if (kind === "grace" && list.length > 1) {
+    base.start = last.start; base.duration = last.duration;
+    base.fracMidi = last.fracMidi; base.velocity = last.velocity;
+  } else if (kind === "murki" && list.length > 1) {
+    base.fracMidi = list[1].fracMidi;
+  }
+  base.freq = 440 * Math.pow(2, (base.fracMidi - 69) / 12);
+  return base;
+}
+function embellishmentFromPieces(pieces) {
+  var list = sortedPieces(pieces);
+  if (!list.length) return null;
+  var kind = null, i;
+  for (i = 0; i < list.length; i++)
+    if (list[i].embellishment) { kind = list[i].embellishment; break; }
+  if (!kind && list[0].glide) kind = "slide";
+  if (!kind && list[0].osc) kind = list[0].osc.kind;
+  if (!kind && list.length > 1) kind = "arpeggiate";
+  if (!kind) return null;
+  var base = baseNoteFromPieces(list);
+  var params = {};
+  list.forEach(function (n) {
+    if (n.embParams) Object.keys(n.embParams).forEach(function (k) {
+      if (n.embParams[k] !== null && n.embParams[k] !== undefined)
+        params[k] = n.embParams[k];
+    });
+  });
+  if (kind === "grace" && params.ms === undefined && list.length > 1)
+    params.ms = Math.round((list[1].start - list[0].start) * 1000);
+  if ((kind === "tremolo" || kind === "trill" || kind === "arpeggiate") &&
+      params.count === undefined)
+    params.count = list.length;
+  if (kind === "slide") {
+    var g = null;
+    list.forEach(function (n) { if (n.glide) g = n.glide; });
+    if (g) { params.cents = g.cents; params.curve = g.curve || "linear"; }
+  }
+  if ((kind === "andolan" || kind === "kampita") && list[0].osc) {
+    params.rate = list[0].osc.rateHz;
+    params.depthCents = list[0].osc.depthCents;
+  }
+  var pattern = list.map(function (n) {
+    return {startRatio: base.duration > 0 ? (n.start - base.start) / base.duration : 0,
+      durRatio: base.duration > 0 ? n.duration / base.duration : 1,
+      cents: Math.round((n.fracMidi - base.fracMidi) * 1000) / 10,
+      velocity: n.velocity,
+      glideCents: n.glide ? n.glide.cents : undefined,
+      osc: n.osc ? JSON.parse(JSON.stringify(n.osc)) : undefined};
+  });
+  return {kind: kind, params: params, pattern: pattern,
+          baseDuration: base.duration};
+}
+// Strum clipboard from stored offsets + the chord's base events.
+function embellishmentFromStrum(offsets, chordEvents) {
+  if (!offsets || !chordEvents || chordEvents.length < 2) return null;
+  var meta = offsets._meta || {};
+  var byPitch = chordEvents.slice().sort(function (a, b) {
+    return a.fracMidi - b.fracMidi; });
+  var rankOffsets = byPitch.map(function (e) { return offsets[e.voice] || 0; });
+  var direction = meta.direction ||
+    (rankOffsets[rankOffsets.length - 1] >= rankOffsets[0] ? "up" : "down");
+  var sortedOff = rankOffsets.slice().sort(function (a, b) { return a - b; });
+  var ms = meta.ms || Math.round(
+    (sortedOff[sortedOff.length - 1] - sortedOff[0]) /
+    Math.max(1, sortedOff.length - 1) * 1000);
+  return {kind: "strum",
+          params: {ms: ms, direction: direction, rankOffsets: rankOffsets},
+          pattern: [], baseDuration: byPitch[0].duration};
+}
+// Paste a copied embellishment onto one plain base note. Slide
+// pastes the copied cents interval, unless opts.nextFracMidi is
+// given (voice/selection paste: glide to the next note, meend-style).
+function pasteEmbellishmentPieces(ev, clip, steps, bellMidi, opts) {
+  opts = opts || {};
+  if (!ev || !clip || clip.kind === "strum") return [];
+  var params = JSON.parse(JSON.stringify(clip.params || {}));
+  if (clip.kind === "arpeggiate" && clip.pattern && clip.pattern.length) {
+    return clip.pattern.map(function (pt) {
+      var frac = ev.fracMidi + (pt.cents || 0) / 100;
+      return {start: ev.start + pt.startRatio * ev.duration,
+        duration: Math.max(0.01, pt.durRatio * ev.duration), fracMidi: frac,
+        freq: 440 * Math.pow(2, (frac - 69) / 12),
+        velocity: pt.velocity !== undefined ? pt.velocity : ev.velocity,
+        embellishment: "arpeggiate",
+        embParams: {count: params.count || clip.pattern.length}};
+    });
+  }
+  if (clip.kind === "slide") {
+    params.nextFracMidi = (opts.nextFracMidi !== undefined &&
+                           opts.nextFracMidi !== null)
+      ? opts.nextFracMidi
+      : ev.fracMidi + (params.cents || 0) / 100;
+  }
+  return embellishNoteEvents(ev, clip.kind, params, steps, bellMidi);
+}
+function embellishmentSummary(clip) {
+  if (!clip) return "nothing";
+  var p = clip.params || {}, bits = [];
+  if (clip.kind === "strum") bits.push((p.direction || "up") + ", " + (p.ms || 30) + " ms apart");
+  if (p.count && (clip.kind === "tremolo" || clip.kind === "trill" ||
+                  clip.kind === "arpeggiate")) bits.push(p.count + " notes");
+  if (clip.kind === "grace" && p.ms) bits.push(p.ms + " ms grace");
+  if (clip.kind === "slide" && p.cents !== undefined)
+    bits.push((p.cents >= 0 ? "+" : "") + p.cents + " cents");
+  if ((clip.kind === "andolan" || clip.kind === "kampita") && p.rate)
+    bits.push(p.rate + " Hz, " + (p.depthCents || "?") + " cents deep");
+  return embellishmentLabel(clip.kind) +
+    (bits.length ? " (" + bits.join(", ") + ")" : "");
+}
+// Pure: same-line prune. Returns {sourceId:{voice:duration}} chopping
+// each checked voice's note at the next attack in that same voice.
+function pruneOverlapDurations(events, checkedVoices) {
+  var checked = {}; checkedVoices.forEach(function (v) { checked[v] = true; });
+  var byVoice = {};
+  events.forEach(function (e) { if (checked[e.voice]) (byVoice[e.voice] = byVoice[e.voice] || []).push(e); });
+  var result = {}, count = 0;
+  Object.keys(byVoice).forEach(function (v) {
+    var list = byVoice[v].slice().sort(function (a, b) { return a.start - b.start; });
+    for (var i = 0; i + 1 < list.length; i++) {
+      var e = list[i], next = list[i + 1];
+      if (e.start + e.duration > next.start + 0.000001 && next.start > e.start) {
+        (result[e.sourceId] = result[e.sourceId] || {})[e.voice] = next.start - e.start;
+        count++;
+      }
+    }
+  });
+  return {overrides: result, count: count};
+}
+function snapStandardDuration(seconds, tempo) {
+  var beat = 60 / (tempo || 120);
+  var beats = [8,6,4,3,2,1.5,1,0.75,0.5,0.375,0.25,0.125];
+  var best = beats[0] * beat, bd = Infinity;
+  beats.forEach(function (b) { var d = Math.abs(b * beat - seconds); if (d < bd) { bd = d; best = b * beat; } });
+  return best;
+}
+function exportSections() {
+  var end = 0;
+  soundingEvents().forEach(function (e) { end = Math.max(end, e.start + e.duration); });
+  var sorted = (state.sections || []).slice().sort(function (a, b) { return a.start - b.start; });
+  return sorted.map(function (sec, i) {
+    return {name: sec.name, start: sec.start,
+            end: i + 1 < sorted.length ? sorted[i + 1].start : Math.max(end, sec.start)};
+  });
+}
 function derivedBasicEvents(sc) {
   // Previous Composer harmonizer as the starting place. Melody is
   // voice 0; basic voices keep generation order. Interval edits
@@ -2334,7 +2929,7 @@ function derivedBasicEvents(sc) {
     });
     appendBassEvents(out, ev, ov);
   });
-  return out;
+  return applyVoiceEdits(applyDurationOverrides(out));
 }
 function derivedEvents() {
   var sc = currentScale();
@@ -2356,7 +2951,7 @@ function derivedEvents() {
     });
     appendBassEvents(out, ev, ov);
   });
-  return out;
+  return applyVoiceEdits(applyDurationOverrides(out));
 }
 function soundingEvents() { return derivedEvents().filter(function (e) { return e.sounding; }); }
 
@@ -2952,12 +3547,22 @@ function drawGraph() {
     ctx.beginPath();
     ctx.moveTo(x, y - HEAD_H / 2); ctx.lineTo(x + HEAD_W, y);
     ctx.lineTo(x, y + HEAD_H / 2); ctx.closePath(); ctx.fill();
-    if (state.inspectorNoteId === e.sourceId && e.isMelody) {
+    if (state.inspectorNoteId === e.sourceId &&
+        (state.selectedVoice === null || state.selectedVoice === undefined ? e.isMelody : e.voice === state.selectedVoice)) {
       ctx.globalAlpha = 1; ctx.strokeStyle = "#111"; ctx.lineWidth = 2;
       ctx.strokeRect(x - 3, y - HEAD_H / 2 - 3, HEAD_W + 6, HEAD_H + 6);
     }
     ctx.globalAlpha = 1;
   });
+  if (state.drawPreview) {
+    var pv = state.drawPreview;
+    var px = timeToGraphX(pv.start, state.pxPerSec, sx);
+    var pxEnd = timeToGraphX(pv.start + pv.duration, state.pxPerSec, sx);
+    var py = pitchToGraphY(pv.fracMidi, g.hi, state.pxPerSemi, sy);
+    ctx.globalAlpha = 0.55; ctx.strokeStyle = "#111"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(Math.max(px + HEAD_W, pxEnd), py); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
   drawCursor(ctx, vw, vh, sx, false);
   drawRuler();
 }
@@ -3193,13 +3798,46 @@ function setSelection(a, b, turnOn) {
 // Click a note in the graph to edit it (any voice selects its source
 // melody note); click empty graph to move the cursor; drag to select.
 (function graphClick() {
-  var down = null;
+  var down = null, drawDrag = null;
   function pos(e) {
     var pt = canvasPoint(e, $("graph")), sc = $("graphScroll");
     return {x: pt.x + sc.scrollLeft, y: pt.y + sc.scrollTop, vx: pt.x, vy: pt.y};
   }
-  $("graph").addEventListener("mousedown", function (e) { down = pos(e); });
+  $("graph").addEventListener("mousedown", function (e) {
+    down = pos(e);
+    if ($("drawMode") && $("drawMode").checked) {
+      var g = graphGeometry(), sc = currentScale();
+      var frac = graphYToPitch(down.y, g.hi, state.pxPerSemi, 0);
+      if (sc.steps) frac = stackPitchForCoordinate(
+        stackDegreeCoordinate(frac, sc.steps, sc.bellMidi), sc.steps, sc.bellMidi);
+      drawDrag = {start: Math.max(0, graphXToTime(down.x, state.pxPerSec, 0)), fracMidi: frac};
+      state.drawPreview = {start: drawDrag.start, duration: 0.05, fracMidi: frac};
+      drawGraph();
+    }
+  });
+  document.addEventListener("mousemove", function (e) {
+    if (!drawDrag) return;
+    var p = pos(e);
+    var end = Math.max(drawDrag.start + 0.05, graphXToTime(p.x, state.pxPerSec, 0));
+    state.drawPreview = {start: drawDrag.start, duration: end - drawDrag.start, fracMidi: drawDrag.fracMidi};
+    drawGraph();
+  });
   $("graph").addEventListener("mouseup", function (e) {
+    if (drawDrag) {
+      var pv = state.drawPreview;
+      pushUndo();
+      var note = {id: "drawn-" + Date.now() + "-" + Math.floor(Math.random() * 1e6),
+        voice: parseInt($("drawVoice").value, 10) || 0,
+        start: Math.round(pv.start * 1000) / 1000,
+        duration: Math.round(Math.max(0.05, pv.duration) * 1000) / 1000,
+        fracMidi: pv.fracMidi, freq: 440 * Math.pow(2, (pv.fracMidi - 69) / 12), velocity: 100};
+      state.drawnNotes.push(note);
+      state.inspectorNoteId = note.id; state.selectedVoice = note.voice;
+      state.drawPreview = null; drawDrag = null; down = null;
+      $("editStatus").textContent = "Drew " + voiceDisplayName(note.voice) + " note at " +
+        note.start.toFixed(2) + "s, " + note.duration.toFixed(2) + "s. Undo removes it.";
+      refreshAll(); return;
+    }
     if (!down) return;
     var p = pos(e), moved = Math.abs(p.x - down.x);
     if (moved > 6) {
@@ -3209,22 +3847,45 @@ function setSelection(a, b, turnOn) {
                          parseFloat($("selEnd").value) || 0));
       down = null; return;
     }
-    var g = graphGeometry(), best = null, bestScore = Infinity;
+    var g = graphGeometry(), cands = [];
     g.derived.forEach(function (ev) {
       var x = ev.start * state.pxPerSec;
       var xEnd = (ev.start + ev.duration) * state.pxPerSec;
       var y = pitchToGraphY(ev.fracMidi, g.hi, state.pxPerSemi, 0);
-      // Generous tolerance around head and tail.
       if (p.x < x - 9 || p.x > Math.max(xEnd, x + HEAD_W) + 7) return;
       var dy = Math.abs(p.y - y);
       if (dy > Math.max(12, state.pxPerSemi * 1.2)) return;
       var dxHead = Math.abs(p.x - (x + HEAD_W / 2));
-      var score = dy * 2 + dxHead * 0.04 - (ev.isMelody ? 1.5 : 0) -
-                  (ev.sounding ? 0.5 : 0);
-      if (score < bestScore) { bestScore = score; best = ev; }
+      cands.push({ev: ev, dy: dy, dxHead: dxHead});
     });
-    if (best) openInspectorForNote(best.sourceId);
-    else { setCursor(Math.max(0, graphXToTime(p.x, state.pxPerSec, 0))); deselectAll(); }
+    // Nearest pitch wins outright (no melody/sounding bias: clicking
+    // the bottom bass note must select bass); head proximity breaks
+    // near-ties. Repeated click at (nearly) the same spot cycles
+    // through the stacked candidates in that order.
+    cands.sort(function (a, b) {
+      return (a.dy - b.dy) || (a.dxHead - b.dxHead) ||
+             (a.ev.voice - b.ev.voice);
+    });
+    if (cands.length) {
+      var ids = cands.map(function (c) { return c.ev.id; }).join("|");
+      var last = state.lastGraphClick, idx = 0;
+      if (last && last.ids === ids &&
+          Math.abs(last.x - p.x) <= 4 && Math.abs(last.y - p.y) <= 4)
+        idx = (last.idx + 1) % cands.length;
+      state.lastGraphClick = {x: p.x, y: p.y, ids: ids, idx: idx};
+      var chosen = cands[idx].ev;
+      openInspectorForNote(chosen.sourceId, chosen.voice);
+      if (cands.length > 1)
+        $("pruneStatus").textContent = "Selected " +
+          voiceDisplayName(chosen.voice) + " (" + (idx + 1) + " of " +
+          cands.length + " stacked here; click again to cycle).";
+    } else {
+      // Moving the cursor must not drop the selected note: CAD-style
+      // trim/extend is select note, place cursor, trim. Esc / Deselect
+      // all still clears selection.
+      state.lastGraphClick = null;
+      setCursor(Math.max(0, graphXToTime(p.x, state.pxPerSec, 0)));
+    }
     down = null;
   });
 })();
@@ -3249,21 +3910,16 @@ function inspectorOverride(create) {
   state.rangeOverrides.push(nr);
   return nr;
 }
-function scrollListRowIntoView(id) {
-  var row = document.querySelector('tr[data-note-id="' + id + '"]');
-  if (row && row.scrollIntoView) row.scrollIntoView({block: "nearest"});
-}
-function openInspectorForNote(id) {
+function openInspectorForNote(id, voice) {
   state.inspector = {kind: "note", id: id};
   state.inspectorNoteId = id;
-  var ev = state.melody.filter(function (e) { return e.id === id; })[0];
-  if (ev) {
-    state.cursorTime = ev.start;
-    updateCursorReadout();
-    ensureVisible(ev.start, melodyFracMidi(ev));
-  }
+  // Voice clicked in the graph (bass included); null = melody line.
+  state.selectedVoice = (voice === undefined ? null : voice);
+  // No cursor jump and no auto-scroll (page, list, or graph): the
+  // highlight marks the note where it is, and the cursor stays where
+  // Ed placed it so Trim/extend to cursor has somewhere to trim to.
   renderInspector(); renderEvents(); renderChordChart(); drawGraph();
-  scrollListRowIntoView(id);
+  updateListSelectionMarks();
 }
 function stepNote(dir) {
   var evs = state.melody.slice().sort(function (a, b) { return a.start - b.start; });
@@ -3293,6 +3949,8 @@ document.addEventListener("keydown", function (e) {
 function deselectAll() {
   state.inspector = {kind: "range"};
   state.inspectorNoteId = null;
+  state.selectedVoice = null;
+  state.lastGraphClick = null;
   $("selOn").checked = false;
   renderInspector(); renderEvents(); renderChordChart(); drawGraph();
   updateListSelectionMarks();
@@ -3885,7 +4543,11 @@ function deleteSelection(closeGap) {
   var wasOn = $("selOn").checked;
   $("selOn").checked = true; // explicit intent; undo snapshot keeps range live
   var result = deleteRangeFromMelody(state.melody, state.overrides,
-                                     state.rangeOverrides, a, b, closeGap);
+                                     state.rangeOverrides, a, b, closeGap,
+                                     {durationOverrides: state.durationOverrides,
+                                      voiceReplacements: state.voiceReplacements,
+                                      startOffsets: state.startOffsets,
+                                      drawnNotes: state.drawnNotes});
   var changed = result.deletedCount + result.truncatedCount +
                 result.continuedCount + result.shiftedCount;
   if (!changed) {
@@ -3901,6 +4563,10 @@ function deleteSelection(closeGap) {
   state.melody = result.melody;
   state.overrides = result.overrides;
   state.rangeOverrides = result.rangeOverrides;
+  state.durationOverrides = result.durationOverrides || {};
+  state.voiceReplacements = result.voiceReplacements || {};
+  state.startOffsets = result.startOffsets || {};
+  state.drawnNotes = result.drawnNotes || [];
   if (state.inspectorNoteId &&
       !state.melody.some(function (e) { return e.id === state.inspectorNoteId; })) {
     state.inspectorNoteId = null;
@@ -3919,6 +4585,7 @@ function deleteSelection(closeGap) {
       try { drawGraph(); } catch (err) { console.error(err); }
       try { updateListSelectionMarks(); } catch (err) { console.error(err); }
   try { updateResumeButton(); } catch (err) { console.error(err); }
+  try { renderPruneVoices(); renderSections(); renderDrawVoices(); } catch (err) { console.error(err); }
       chordChartCacheKey = "";
       try { renderChordChart(); } catch (err) { console.error(err); }
     });
@@ -3967,7 +4634,12 @@ function copySelection() {
   $("selEnd").value = range.b.toFixed(2);
   state.clipboard = copySelectionFromMelody(state.melody, state.overrides,
                                             state.rangeOverrides,
-                                            range.a, range.b);
+                                            range.a, range.b,
+                                            {durationOverrides: state.durationOverrides,
+                                             voiceReplacements: state.voiceReplacements,
+                                             startOffsets: state.startOffsets,
+                                             drawnNotes: state.drawnNotes});
+  state.lastClipboardKind = "selection";
   // Best-effort system clipboard JSON; internal clipboard is
   // authoritative and a refusal changes nothing.
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -3976,11 +4648,17 @@ function copySelection() {
         {format: "composer-stack-selection", clipboard: state.clipboard}));
     } catch (err) {}
   }
+  var embNotes = state.clipboard.notes.filter(function (n) {
+    return n.voiceReplacements || n.startOffsets || n.durationOverrides;
+  }).length;
   setCopyStatus("Copied " + state.clipboard.notes.length + " melody note(s), " +
     state.clipboard.duration.toFixed(2) + " s (" + range.a.toFixed(2) + "–" +
     range.b.toFixed(2) + " s)" +
     (state.clipboard.rangeOverrides.length
       ? ", with " + state.clipboard.rangeOverrides.length + " range override(s)" : "") +
+    (embNotes ? ", " + embNotes + " with embellishments intact" : "") +
+    (state.clipboard.drawnNotes && state.clipboard.drawnNotes.length
+      ? ", plus " + state.clipboard.drawnNotes.length + " drawn note(s)" : "") +
     ". Paste insert at cursor or at end; repeat to build sections.");
   drawGraph(); updateListSelectionMarks();
   return true;
@@ -3995,7 +4673,11 @@ function pasteInsert(atEnd) {
   var prefix = "paste-" + Date.now() + "-" + (++state.pasteCounter);
   var result = pasteInsertIntoMelody(state.melody, state.overrides,
                                      state.rangeOverrides, state.clipboard,
-                                     at, prefix, RECORDING_CAP_SECONDS);
+                                     at, prefix, RECORDING_CAP_SECONDS,
+                                     {durationOverrides: state.durationOverrides,
+                                      voiceReplacements: state.voiceReplacements,
+                                      startOffsets: state.startOffsets,
+                                      drawnNotes: state.drawnNotes});
   if (result.error) {
     setCopyStatus("Paste refused: " + result.error + " — nothing pasted.");
     return false;
@@ -4005,6 +4687,17 @@ function pasteInsert(atEnd) {
   state.melody = result.melody;
   state.overrides = result.overrides;
   state.rangeOverrides = result.rangeOverrides;
+  // Embellishments travel with the block: without these assignments
+  // paste kept only the plain voices (figures/strum/duration
+  // overrides discarded, drawn notes neither pasted nor shifted).
+  // Buttons and Ctrl/Cmd+V share this path, so both carry them.
+  state.durationOverrides = result.durationOverrides || {};
+  state.voiceReplacements = result.voiceReplacements || {};
+  state.startOffsets = result.startOffsets || {};
+  state.drawnNotes = result.drawnNotes || [];
+  // A pre-paste prune snapshot no longer matches shifted/pasted ids.
+  state.pruneRevert = null;
+  if ($("pruneRevert")) $("pruneRevert").disabled = true;
   if (state.inspectorNoteId &&
       !state.melody.some(function (e) { return e.id === state.inspectorNoteId; })) {
     state.inspectorNoteId = null;
@@ -4024,6 +4717,8 @@ function pasteInsert(atEnd) {
     (atEnd ? " (end)" : " (cursor)") + "; " + result.shiftedCount +
     " later note(s) shifted" +
     (result.splitCount ? ", " + result.splitCount + " sustained note(s) split around the block" : "") +
+    (result.pastedDrawnCount ? ", " + result.pastedDrawnCount + " drawn note(s) included" : "") +
+    (result.pastedEmbCount ? ", embellishments intact" : "") +
     ". Timeline ends at " + result.resultEnd.toFixed(2) +
     " s. Undo removes this paste; paste again to repeat the block.");
   return true;
@@ -4040,8 +4735,18 @@ document.addEventListener("keydown", function (e) {
   if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
             t.tagName === "SELECT" || t.isContentEditable)) return;
   var key = (e.key || "").toLowerCase();
-  if (key === "c" && $("selOn").checked) {
+  if (key === "c" && e.shiftKey) {
+    e.preventDefault(); copyEmbellishment();
+  } else if (key === "v" && e.shiftKey && state.embClipboard) {
+    e.preventDefault(); pasteEmbellishment("note");
+  } else if (key === "c" && $("selOn").checked) {
     e.preventDefault(); copySelection();
+  } else if (key === "c" && state.inspectorNoteId) {
+    // Selection off + a note selected: copy its embellishment.
+    e.preventDefault(); copyEmbellishment();
+  } else if (key === "v" && state.lastClipboardKind === "embellishment" &&
+             state.embClipboard) {
+    e.preventDefault(); pasteEmbellishment("note");
   } else if (key === "v" && state.clipboard) {
     e.preventDefault(); pasteInsert(false);
   }
@@ -4055,6 +4760,9 @@ function updateResumeButton() {
     " s, " + Math.max(0, RECORDING_CAP_SECONDS - t).toFixed(0) + " s left)";
   btn.disabled = state.recording || t >= RECORDING_CAP_SECONDS;
   $("recRecord").disabled = state.recording;
+  // Stop is enabled exactly while recording — derived here so no
+  // refresh path can leave it disabled mid-take (empty melody too).
+  $("recStop").disabled = !state.recording;
 }
 function refreshAll(rerenderRail) {
   // Each renderer isolated: if one throws, the rest (graph, list,
@@ -4074,6 +4782,7 @@ function refreshAll(rerenderRail) {
   });
   try { updateListSelectionMarks(); } catch (err) { console.error(err); }
   try { updateResumeButton(); } catch (err) { console.error(err); }
+  try { renderPruneVoices(); renderSections(); renderDrawVoices(); updateEditButtons(); } catch (err) { console.error(err); }
   try {
     var snd = soundingEvents().length, all = derivedEvents().length;
     $("harmStatus").textContent = state.melody.length + " melody note(s), " +
@@ -4140,7 +4849,7 @@ function playEvents(list, label, onDone, opts) {
     state.playingTimers.push(setTimeout(function () {
       var keyId = "play-" + ev.id;
       playNoteAudio(ev.midi, keyId, ev.freq || freqForMidi(ev.midi),
-                    effectivePanForVoice(ev.voice || 0));
+                    effectivePanForVoice(ev.voice || 0), ev);
       state.playingTimers.push(setTimeout(function () { stopNoteAudio(keyId); }, dur));
     }, delay));
   });
@@ -4150,13 +4859,15 @@ function startClick() {
   stopClick();
   if (!$("clickOn").checked) return;
   var tempo = parseInt($("tempo").value, 10) || 120;
+  var sub = parseInt(($("clickSub") || {}).value, 10) || 1, tick = 0;
   state.clickTimer = setInterval(function () {
     var ctx = getAudio();
     var o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = "square"; o.frequency.value = 1000;
-    g.gain.value = ($("clickVol").value / 100) * 0.3;
+    var accent = (tick % sub === 0); tick++;
+    o.type = "square"; o.frequency.value = accent ? 1200 : 800;
+    g.gain.value = ($("clickVol").value / 100) * (accent ? 0.3 : 0.15);
     o.connect(g); g.connect(masterGain); o.start(); o.stop(ctx.currentTime + 0.05);
-  }, 60000 / tempo);
+  }, 60000 / tempo / sub);
 }
 function stopClick() { if (state.clickTimer) { clearInterval(state.clickTimer); state.clickTimer = null; } }
 function stopRecording(reason) {
@@ -4171,7 +4882,7 @@ function stopRecording(reason) {
     if (e.start + e.duration > RECORDING_CAP_SECONDS)
       e.duration = RECORDING_CAP_SECONDS - e.start;
   });
-  $("recStop").disabled = true;
+  updateResumeButton();
   var end = recordingResumeTime(state.melody);
   setCursor(end, false); ensureVisible(end, null);
   $("recStatus").textContent = (reason === "cap"
@@ -4187,12 +4898,15 @@ function startRecording(offset, label) {
     $("recStatus").textContent = "Timeline is already at the 600 s cap — nothing recorded.";
     return;
   }
-  getAudio(); stopPlayback();
+  // Enter recording state and enable Stop FIRST, before anything
+  // that can throw (audio init, undo snapshot) — a failure there
+  // must not leave a take running with Stop disabled.
   pushUndo();
   state.melody = state.melody.filter(function (e) { return e.duration !== null; });
   state.recording = true; state.recStart = nowSeconds(); state.recOffset = offset;
-  $("recRecord").disabled = true; $("recResume").disabled = true;
-  $("recStop").disabled = false;
+  updateResumeButton();
+  try { getAudio(); stopPlayback(); }
+  catch (err) { console.error("startRecording audio", err); }
   setCursor(offset, false); ensureVisible(offset, null); drawGraph();
   $("recStatus").textContent = "Recording (" + label + ") from " +
     offset.toFixed(2) + " s — " +
@@ -4225,6 +4939,7 @@ $("recStopPlay").addEventListener("click", function () {
     state.cursorTime.toFixed(2) + " s.";
 });
 $("recClear").addEventListener("click", function () {
+  if (state.recording) stopRecording("manual");
   pushUndo();
   stopPlayback();
   state.melody = []; state.overrides = {}; state.rangeOverrides = [];
@@ -4257,6 +4972,705 @@ function voiceDisplayName(voice) {
   return def ? def.label : "voice " + (voice + 1);
 }
 
+// ----- Duration repair + sections UI -----
+function pruneVoiceList() {
+  var list = [], slot = effectiveMelodySlot(), count = effectiveVoiceCount();
+  for (var i = 0; i < count; i++)
+    list.push({voice: i, label: "V" + (i + 1) + (i === slot ? " melody" : " harmony")});
+  BASS_VOICE_DEFS.slice().reverse().forEach(function (d) {
+    list.push({voice: d.voice, label: d.label});
+  });
+  return list;
+}
+function renderPruneVoices() {
+  var wrap = $("pruneVoices"); if (!wrap) return;
+  var prev = {};
+  wrap.querySelectorAll("input[data-voice]").forEach(function (c) { prev[c.dataset.voice] = c.checked; });
+  wrap.innerHTML = "";
+  pruneVoiceList().forEach(function (v) {
+    var lab = document.createElement("label");
+    var c = document.createElement("input");
+    c.type = "checkbox"; c.dataset.voice = v.voice;
+    c.checked = prev[v.voice] !== undefined ? prev[v.voice] : true;
+    lab.appendChild(c); lab.appendChild(document.createTextNode(" " + v.label + " "));
+    wrap.appendChild(lab);
+  });
+  renderDeleteVoices();
+}
+function renderDeleteVoices() {
+  var wrap = $("deleteVoices"); if (!wrap) return;
+  var prev = {};
+  wrap.querySelectorAll("input[data-voice]").forEach(function (c) { prev[c.dataset.voice] = c.checked; });
+  wrap.innerHTML = "";
+  pruneVoiceList().forEach(function (v) {
+    var lab = document.createElement("label");
+    var c = document.createElement("input");
+    c.type = "checkbox"; c.dataset.voice = v.voice;
+    c.checked = !!prev[v.voice];
+    var gone = (state.deletedVoices || []).indexOf(v.voice) >= 0;
+    lab.appendChild(c);
+    lab.appendChild(document.createTextNode(" " + v.label + (gone ? " (deleted)" : "") + " "));
+    wrap.appendChild(lab);
+  });
+}
+function checkedDeleteVoices() {
+  var out = [];
+  $("deleteVoices").querySelectorAll("input[data-voice]").forEach(function (c) {
+    if (c.checked) out.push(parseInt(c.dataset.voice, 10));
+  });
+  return out;
+}
+function checkedPruneVoices() {
+  var out = [];
+  $("pruneVoices").querySelectorAll("input[data-voice]").forEach(function (c) {
+    if (c.checked) out.push(parseInt(c.dataset.voice, 10));
+  });
+  return out;
+}
+$("pruneBtn").addEventListener("click", function () {
+  var voices = checkedPruneVoices();
+  if (!voices.length) { $("pruneStatus").textContent = "Check at least one voice."; return; }
+  var got = pruneOverlapDurations(derivedEvents(), voices);
+  if (!got.count) { $("pruneStatus").textContent = "No overlaps in checked voices."; return; }
+  state.pruneRevert = cloneJSON(state.durationOverrides);
+  Object.keys(got.overrides).forEach(function (id) {
+    state.durationOverrides[id] = Object.assign({}, state.durationOverrides[id], got.overrides[id]);
+  });
+  $("pruneRevert").disabled = false;
+  $("pruneStatus").textContent = "Pruned " + got.count + " overlap(s), same line only. Other voices keep their overlaps.";
+  refreshAll();
+});
+$("pruneRevert").addEventListener("click", function () {
+  if (!state.pruneRevert) return;
+  state.durationOverrides = state.pruneRevert; state.pruneRevert = null;
+  $("pruneRevert").disabled = true;
+  $("pruneStatus").textContent = "Prune reverted.";
+  refreshAll();
+});
+$("trimCursorBtn").addEventListener("click", function () {
+  var note = state.melody.filter(function (e) { return e.id === state.inspectorNoteId; })[0];
+  if (!note) { $("pruneStatus").textContent = "Select a note first (click it in the graph or list)."; return; }
+  var voices = checkedPruneVoices();
+  if (!voices.length) { $("pruneStatus").textContent = "Check at least one voice."; return; }
+  var dur = state.cursorTime - note.start;
+  if (dur <= 0.01) { $("pruneStatus").textContent = "Cursor must be after the note start."; return; }
+  if ($("snapDuration").checked) dur = snapStandardDuration(dur, currentTempo());
+  var before = {};
+  derivedEvents().forEach(function (e) {
+    if (e.sourceId === note.id && voices.indexOf(e.voice) >= 0)
+      before[e.voice] = e.duration;
+  });
+  var changed = voices.some(function (v) {
+    return before[v] === undefined || Math.abs(before[v] - dur) > 0.000001;
+  });
+  if (!changed) {
+    $("pruneStatus").textContent = "No change: checked voice(s) already end at " +
+      (note.start + dur).toFixed(2) + " s. Move the cursor (click empty graph or ruler; selection is kept), then trim/extend.";
+    return;
+  }
+  pushUndo();
+  var o = state.durationOverrides[note.id] = Object.assign({}, state.durationOverrides[note.id]);
+  voices.forEach(function (v) { o[v] = dur; });
+  refreshAll();
+  var after = {};
+  derivedEvents().forEach(function (e) {
+    if (e.sourceId === note.id && voices.indexOf(e.voice) >= 0)
+      after[e.voice] = e.duration;
+  });
+  var parts = voices.map(function (v) {
+    return voiceDisplayName(v) + " " +
+      (before[v] === undefined ? "?" : before[v].toFixed(3)) + "s -> " +
+      (after[v] === undefined ? "?" : after[v].toFixed(3)) + "s";
+  });
+  $("pruneStatus").textContent = "Trim/extend: end " +
+    (note.start + dur).toFixed(2) + " s; " + parts.join(", ") + ".";
+  drawGraph();
+});
+function renderSections() {
+  var wrap = $("sectionList"); if (!wrap) return;
+  wrap.innerHTML = "";
+  (state.sections || []).slice().sort(function (a, b) { return a.start - b.start; })
+  .forEach(function (sec) {
+    var span = document.createElement("span"); span.className = "note";
+    span.textContent = " " + sec.name + " @ " + sec.start.toFixed(2) + "s ";
+    var del = document.createElement("button"); del.textContent = "×";
+    del.title = "Delete section " + sec.name;
+    del.addEventListener("click", function () {
+      pushUndo();
+      state.sections = state.sections.filter(function (x) { return x !== sec; });
+      renderSections();
+    });
+    span.appendChild(del); wrap.appendChild(span);
+  });
+}
+$("sectionAdd").addEventListener("click", function () {
+  var name = $("sectionName").value.trim() || ("Section " + (state.sections.length + 1));
+  pushUndo();
+  state.sections.push({name: name, start: Math.round(state.cursorTime * 1000) / 1000});
+  $("sectionName").value = "";
+  renderSections();
+});
+
+// ----- Arpeggiate / draw -----
+function updateEditButtons() {
+  var u = $("undoLastBtn"); if (u) u.disabled = !state.undoStack.length;
+  var r = $("restoreVoicesBtn"); if (r) r.disabled = !(state.deletedVoices || []).length;
+  var main = $("undoBtn"); if (main) main.disabled = !state.undoStack.length;
+  if (typeof updateEmbCopyButtons === "function") updateEmbCopyButtons();
+}
+$("undoLastBtn").addEventListener("click", function () { $("undoBtn").click(); });
+function renderDrawVoices() {
+  var sel = $("drawVoice"); if (!sel) return;
+  var prev = sel.value; sel.innerHTML = "";
+  pruneVoiceList().forEach(function (v) {
+    var o = document.createElement("option"); o.value = v.voice; o.textContent = v.label;
+    sel.appendChild(o);
+  });
+  if (prev !== "" && sel.querySelector('option[value="' + prev + '"]')) sel.value = prev;
+}
+$("splitBtn").addEventListener("click", function () {
+  var drawn = (state.drawnNotes || []).filter(function (n) { return n.id === state.inspectorNoteId; })[0];
+  if (drawn) {
+    var sc0 = currentScale(); if (!sc0.steps) return;
+    var mode0 = $("splitStep").value, interval0;
+    if (mode0 === "deg2") interval0 = {type: "deg", value: 2};
+    else if (mode0 === "recipe") {
+      var rv0 = state.recipe && state.recipe.voices[drawn.voice];
+      interval0 = rv0 && rv0.interval ? rv0.interval : {type: "deg", value: 1};
+    } else interval0 = {type: "deg", value: 1};
+    var count0 = parseInt($("splitCount").value, 10);
+    pushUndo();
+    var pieces = splitNoteEvents(drawn, count0, interval0, sc0.steps, sc0.bellMidi);
+    var idx = state.drawnNotes.indexOf(drawn);
+    var repl = pieces.map(function (n, i) {
+      return Object.assign({}, drawn, {id: drawn.id + "-arp" + i, start: n.start,
+        duration: n.duration, freq: n.freq, fracMidi: n.fracMidi,
+        glide: undefined, osc: undefined,
+        embellishment: n.embellishment, embParams: n.embParams});
+    });
+    state.drawnNotes.splice.apply(state.drawnNotes, [idx, 1].concat(repl));
+    state.inspectorNoteId = repl[0].id; state.selectedVoice = drawn.voice;
+    $("editStatus").textContent = "Arpeggiated drawn note in " + voiceDisplayName(drawn.voice) +
+      " into " + count0 + " notes. Undo last action restores the held note.";
+    refreshAll(); return;
+  }
+  var voice = state.selectedVoice === null || state.selectedVoice === undefined
+    ? effectiveMelodySlot() : state.selectedVoice;
+  var ev = derivedEvents().filter(function (e) {
+    return e.sourceId === state.inspectorNoteId && e.voice === voice && !e.split && !e.drawn;
+  })[0];
+  if (!ev && voice !== effectiveMelodySlot()) {
+    // Fall back to the melody line so arpeggiating the melody always
+    // works when a note (not a specific voice) is selected.
+    voice = effectiveMelodySlot();
+    ev = derivedEvents().filter(function (e) {
+      return e.sourceId === state.inspectorNoteId && e.voice === voice && !e.split && !e.drawn;
+    })[0];
+  }
+  if (!ev) { $("editStatus").textContent = "Select a voice note in the graph first (melody line arpeggiates when only a note is selected)."; return; }
+  var sc = currentScale(); if (!sc.steps) return;
+  var mode = $("splitStep").value, interval;
+  if (mode === "deg2") interval = {type: "deg", value: 2};
+  else if (mode === "recipe") {
+    var rv = state.recipe && state.recipe.voices[voice];
+    interval = rv && rv.interval ? rv.interval : {type: "deg", value: 1};
+  } else interval = {type: "deg", value: 1};
+  var count = parseInt($("splitCount").value, 10);
+  pushUndo();
+  var byVoice = state.voiceReplacements[ev.sourceId] =
+    Object.assign({}, state.voiceReplacements[ev.sourceId]);
+  byVoice[voice] = splitNoteEvents(ev, count, interval, sc.steps, sc.bellMidi);
+   $("editStatus").textContent = "Arpeggiated " + voiceDisplayName(voice) + " into " + count +
+    " notes stepping " + (mode === "recipe" ? "recipe interval" : mode === "deg2" ? "+2 degrees" : "+1 degree") +
+    ". Undo last action restores the held note.";
+  refreshAll();
+});
+$("embBtn").addEventListener("click", function () {
+  var kind = $("embType").value;
+  var params = {count: parseInt($("embCount").value, 10),
+    ms: parseInt($("embMs").value, 10), rate: parseFloat($("embRate").value),
+    depthCents: parseInt($("embDepth").value, 10)};
+  var sc = currentScale(); if (!sc.steps) return;
+  var drawn = (state.drawnNotes || []).filter(function (n) { return n.id === state.inspectorNoteId; })[0];
+  if (kind === "strum") {
+    if (drawn) { $("embStatus").textContent = "Strum needs a chord: select a recorded stack note."; return; }
+    var chord = soundingEvents().filter(function (e) { return e.sourceId === state.inspectorNoteId; });
+    var seen = {}, uniq = [];
+    chord.forEach(function (e) { if (!seen[e.voice]) { seen[e.voice] = 1; uniq.push(e); } });
+    if (uniq.length < 2) { $("embStatus").textContent = "Select a chord note first (click it in the graph)."; return; }
+    pushUndo();
+    state.startOffsets[state.inspectorNoteId] =
+      strumOffsets(uniq, params.ms, $("embDir").value);
+    state.startOffsets[state.inspectorNoteId]._meta =
+      {kind: "strum", ms: params.ms, direction: $("embDir").value};
+    $("embStatus").textContent = "Strummed " + uniq.length + " voices " + $("embDir").value +
+      " at " + params.ms + " ms apart. Undo restores togetherness.";
+    refreshAll(); return;
+  }
+  function nextFrac(voice, start, selfId) {
+    var later = soundingEvents().filter(function (e) {
+      return e.voice === voice && e.start > start + 0.001 && e.sourceId !== selfId;
+    }).sort(function (a, b) { return a.start - b.start; });
+    return later.length ? later[0].fracMidi : null;
+  }
+  if (drawn) {
+    params.nextFracMidi = nextFrac(drawn.voice, drawn.start, drawn.id);
+    pushUndo();
+    var pieces = embellishNoteEvents(drawn, kind, params, sc.steps, sc.bellMidi);
+    var idx = state.drawnNotes.indexOf(drawn);
+    var repl = pieces.map(function (n, i) {
+      return Object.assign({}, drawn, {id: drawn.id + "-emb" + i, start: n.start,
+        duration: n.duration, freq: n.freq, fracMidi: n.fracMidi,
+        velocity: n.velocity !== undefined ? n.velocity : drawn.velocity,
+        glide: n.glide, osc: n.osc, embellishment: n.embellishment,
+        embParams: n.embParams});
+    });
+    state.drawnNotes.splice.apply(state.drawnNotes, [idx, 1].concat(repl));
+    state.inspectorNoteId = repl[repl.length - 1].id; state.selectedVoice = drawn.voice;
+    $("embStatus").textContent = "Applied " + kind + " to drawn note in " +
+      voiceDisplayName(drawn.voice) + " (" + pieces.length + " event(s)). Undo restores it.";
+    refreshAll(); return;
+  }
+  var voice = state.selectedVoice === null || state.selectedVoice === undefined
+    ? effectiveMelodySlot() : state.selectedVoice;
+  var ev = derivedEvents().filter(function (e) {
+    return e.sourceId === state.inspectorNoteId && e.voice === voice && !e.split && !e.drawn;
+  })[0];
+  if (!ev && voice !== effectiveMelodySlot()) {
+    voice = effectiveMelodySlot();
+    ev = derivedEvents().filter(function (e) {
+      return e.sourceId === state.inspectorNoteId && e.voice === voice && !e.split && !e.drawn;
+    })[0];
+  }
+  if (!ev) { $("embStatus").textContent = "Select a voice note in the graph first."; return; }
+  params.nextFracMidi = nextFrac(voice, ev.start, ev.sourceId);
+  pushUndo();
+  var byVoice = state.voiceReplacements[ev.sourceId] =
+    Object.assign({}, state.voiceReplacements[ev.sourceId]);
+  var pieces2 = embellishNoteEvents(ev, kind, params, sc.steps, sc.bellMidi);
+  byVoice[voice] = pieces2;
+  $("embStatus").textContent = "Applied " + kind + " to " + voiceDisplayName(voice) +
+    " (" + pieces2.length + " event(s)" +
+    (kind === "slide" ? ", gliding to next note in that voice" : "") +
+    "). Undo last action restores the plain note.";
+  refreshAll();
+});
+function applyMeendVoice(range) {
+  var voice = state.selectedVoice === null || state.selectedVoice === undefined
+    ? effectiveMelodySlot() : +state.selectedVoice;
+  var planned = planMeendTransitions(soundingEvents(), voice, range);
+  var scope = range ? " in selection " + range.a.toFixed(2) + "\u2013" + range.b.toFixed(2) + " s" : " (whole voice)";
+  if (!planned.plan.length) {
+    $("embStatus").textContent = "Meend voice: no pitch-changing transitions in " +
+      voiceDisplayName(voice) + scope + " (" + planned.voiceNotes + " notes" +
+      (planned.skippedSame ? ", " + planned.skippedSame + " same-pitch skipped" : "") +
+      "). Select a voice note first to choose the voice.";
+    return;
+  }
+  pushUndo();
+  planned.plan.forEach(function (item) {
+    var e = item.event;
+    if (e.drawn) {
+      var dn = (state.drawnNotes || []).filter(function (n) { return n.id === e.id; })[0];
+      if (dn) { dn.glide = item.glide; dn.embellishment = "slide"; dn.embParams = {cents: item.glide.cents}; }
+      return;
+    }
+    var off = state.startOffsets && state.startOffsets[e.sourceId]
+      ? (state.startOffsets[e.sourceId][e.voice] || 0) : 0;
+    var baseStart = e.start - off;
+    var byVoice = state.voiceReplacements[e.sourceId] =
+      Object.assign({}, state.voiceReplacements[e.sourceId]);
+    if (e.split && byVoice[e.voice]) {
+      // Arpeggiated/embellished piece: glide that piece in place.
+      var piece = byVoice[e.voice].filter(function (n) {
+        return Math.abs(n.start - baseStart) < 0.001 &&
+               Math.abs(n.fracMidi - e.fracMidi) < 0.001;
+      })[0];
+      if (piece) { piece.glide = item.glide; piece.embellishment = "slide"; piece.embParams = {cents: item.glide.cents}; return; }
+    }
+    byVoice[e.voice] = [{start: baseStart, duration: e.duration,
+      fracMidi: e.fracMidi, freq: e.freq, velocity: e.velocity,
+      glide: item.glide, osc: e.osc || undefined, embellishment: "slide", embParams: {cents: item.glide.cents}}];
+  });
+  $("embStatus").textContent = "Meend voice: " + planned.plan.length +
+    " transition(s) in " + voiceDisplayName(voice) + scope +
+    " now glide to the next note in that voice" +
+    (planned.skippedSame ? " (" + planned.skippedSame + " same-pitch skipped)" : "") +
+    ". Undo last action restores plain notes.";
+  refreshAll();
+}
+$("meendVoiceBtn").addEventListener("click", function () { applyMeendVoice(null); });
+$("meendSelectionBtn").addEventListener("click", function () {
+  var range = selectionRangeBoxes();
+  if (!range) {
+    $("embStatus").textContent = "Meend voice in selection: set a selection range first (drag on ruler/graph or type start/end).";
+    return;
+  }
+  applyMeendVoice(range);
+});
+// ----- Embellishment copy/paste UI -----
+function updateEmbCopyButtons() {
+  var has = !!state.embClipboard;
+  ["embPasteBtn", "embPasteVoiceBtn", "embPasteSelectionBtn"].forEach(function (id) {
+    var b = $(id); if (b) b.disabled = !has;
+  });
+}
+// Drawn notes an embellishment was applied to share an id prefix
+// ("-embN" / "-arpN"); group them so copy/paste treats the figure
+// as one note. A lone glide/osc/tagged drawn note is its own group.
+function drawnGroupFor(note) {
+  if (!note) return [];
+  var m = /^(.*)-(emb|arp)\d+$/.exec(note.id || "");
+  if (m) {
+    var group = (state.drawnNotes || []).filter(function (n) {
+      var mm = /^(.*)-(emb|arp)\d+$/.exec(n.id || "");
+      return mm && mm[1] === m[1] && n.voice === note.voice;
+    });
+    if (group.length) return sortedPieces(group);
+  }
+  return [note];
+}
+function selectedDrawnNote() {
+  return (state.drawnNotes || []).filter(function (n) {
+    return n.id === state.inspectorNoteId; })[0] || null;
+}
+function selectedEmbVoice() {
+  return state.selectedVoice === null || state.selectedVoice === undefined
+    ? effectiveMelodySlot() : state.selectedVoice;
+}
+// Base (plain) event for one stack note in one voice, whether or
+// not it currently carries a replacement figure / strum offset.
+function stackBaseEvent(sourceId, voice) {
+  var reps = state.voiceReplacements[sourceId];
+  if (reps && reps[voice] && reps[voice].length) {
+    var base = baseNoteFromPieces(reps[voice]);
+    var mel = state.melody.filter(function (e) { return e.id === sourceId; })[0];
+    return {sourceId: sourceId, voice: voice, start: base.start,
+      duration: base.duration, fracMidi: base.fracMidi, freq: base.freq,
+      velocity: base.velocity !== undefined ? base.velocity
+        : (mel ? mel.velocity : 100), drawn: false};
+  }
+  var ev = derivedEvents().filter(function (e) {
+    return e.sourceId === sourceId && e.voice === voice && !e.split && !e.drawn;
+  })[0];
+  if (!ev) return null;
+  var off = state.startOffsets[sourceId]
+    ? (state.startOffsets[sourceId][voice] || 0) : 0;
+  return {sourceId: sourceId, voice: voice, start: ev.start - off,
+    duration: ev.duration, fracMidi: ev.fracMidi, freq: ev.freq,
+    velocity: ev.velocity, drawn: false};
+}
+function chordBaseEvents(sourceId) {
+  var voices = {}, out = [];
+  derivedEvents().forEach(function (e) {
+    if (e.sourceId === sourceId && !e.drawn) voices[e.voice] = true;
+  });
+  Object.keys(state.voiceReplacements[sourceId] || {}).forEach(function (v) {
+    voices[v] = true;
+  });
+  Object.keys(voices).forEach(function (v) {
+    var base = stackBaseEvent(sourceId, +v);
+    if (base) out.push(base);
+  });
+  return out;
+}
+function copyEmbellishment() {
+  var want = $("embType").value;
+  var drawn = selectedDrawnNote();
+  var clip = null, where = "";
+  if (drawn) {
+    clip = embellishmentFromPieces(drawnGroupFor(drawn));
+    where = "drawn note in " + voiceDisplayName(drawn.voice);
+  } else if (state.inspectorNoteId) {
+    var sourceId = state.inspectorNoteId, voice = selectedEmbVoice();
+    var reps = state.voiceReplacements[sourceId];
+    var voiceClip = reps && reps[voice]
+      ? embellishmentFromPieces(reps[voice]) : null;
+    var strumClip = state.startOffsets[sourceId]
+      ? embellishmentFromStrum(state.startOffsets[sourceId],
+                               chordBaseEvents(sourceId)) : null;
+    // A note can carry both a strum (chord) and a voice figure;
+    // the Type selector says which one copies.
+    if (want === "strum" && strumClip) clip = strumClip;
+    else if (voiceClip && voiceClip.kind === want) clip = voiceClip;
+    else clip = voiceClip || strumClip;
+    where = voiceDisplayName(voice) + " at " +
+      (stackBaseEvent(sourceId, voice)
+        ? stackBaseEvent(sourceId, voice).start.toFixed(2) + " s" : "?");
+    if (clip && clip.kind === "strum") where = "chord at " + where;
+  }
+  if (!clip) {
+    $("embStatus").textContent = "Copy embellishment: select a note that " +
+      "has one first (apply one, then click its note; for a strum, set " +
+      "Type to Strum and click the chord).";
+    return false;
+  }
+  state.embClipboard = clip;
+  state.lastClipboardKind = "embellishment";
+  // Mirror the copied parameters into the selectors where they fit.
+  if ($("embType").querySelector('option[value="' + clip.kind + '"]'))
+    $("embType").value = clip.kind;
+  var p = clip.params || {};
+  if (p.count && $("embCount").querySelector('option[value="' + p.count + '"]'))
+    $("embCount").value = String(p.count);
+  if (p.ms && $("embMs").querySelector('option[value="' + p.ms + '"]'))
+    $("embMs").value = String(p.ms);
+  if (p.direction) $("embDir").value = p.direction;
+  if (p.rate && $("embRate").querySelector('option[value="' + p.rate + '"]'))
+    $("embRate").value = String(p.rate);
+  if (p.depthCents &&
+      $("embDepth").querySelector('option[value="' + p.depthCents + '"]'))
+    $("embDepth").value = String(p.depthCents);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      navigator.clipboard.writeText(JSON.stringify(
+        {format: "composer-stack-embellishment", embellishment: clip}));
+    } catch (err) {}
+  }
+  updateEmbCopyButtons();
+  $("embStatus").textContent = "Copied " + embellishmentSummary(clip) +
+    " from " + where + ". Paste embellishment onto a selected note, " +
+    "Paste to voice for the whole selected voice, or Paste in selection " +
+    "for the range. Undo restores after a paste.";
+  return true;
+}
+// Paste targets: {kind:"stack", sourceId, voice, base} or
+// {kind:"drawn", group:[notes], voice, base}.
+function drawnTargets(voice, range) {
+  var seen = {}, out = [];
+  (state.drawnNotes || []).forEach(function (n) {
+    if (n.voice !== voice || seen[n.id]) return;
+    var group = drawnGroupFor(n);
+    group.forEach(function (g) { seen[g.id] = true; });
+    var base = baseNoteFromPieces(group);
+    if (range && !(base.start >= range.a && base.start < range.b)) return;
+    out.push({kind: "drawn", group: group, voice: voice,
+      base: Object.assign({}, base, {voice: voice, drawn: true})});
+  });
+  return out;
+}
+function stackTargets(voice, range) {
+  var out = [];
+  state.melody.forEach(function (mel) {
+    if (range && !(mel.start >= range.a && mel.start < range.b)) return;
+    var base = stackBaseEvent(mel.id, voice);
+    if (base) out.push({kind: "stack", sourceId: mel.id, voice: voice, base: base});
+  });
+  return out;
+}
+function chordTargets(range) {
+  var out = [];
+  state.melody.forEach(function (mel) {
+    if (range && !(mel.start >= range.a && mel.start < range.b)) return;
+    var chord = chordBaseEvents(mel.id);
+    if (chord.length >= 2)
+      out.push({kind: "chord", sourceId: mel.id, chord: chord,
+        base: chord[0]});
+  });
+  return out;
+}
+function pasteEmbellishment(scope) {
+  var clip = state.embClipboard;
+  if (!clip) {
+    $("embStatus").textContent = "Paste embellishment: copy one first " +
+      "(select an embellished note, Copy embellishment).";
+    return false;
+  }
+  var sc = currentScale(); if (!sc.steps) return false;
+  var range = null;
+  if (scope === "selection") {
+    range = selectionRangeBoxes();
+    if (!range) {
+      $("embStatus").textContent = "Paste in selection: set a selection " +
+        "range first (drag on ruler/graph or type start/end).";
+      return false;
+    }
+  }
+  var voice = selectedEmbVoice();
+  var targets = [], allVoiceTargets = [];
+  if (clip.kind === "strum") {
+    if (scope === "note") {
+      if (selectedDrawnNote() || !state.inspectorNoteId) {
+        $("embStatus").textContent = "Paste strum: select a recorded chord note first.";
+        return false;
+      }
+      var chord = chordBaseEvents(state.inspectorNoteId);
+      if (chord.length < 2) {
+        $("embStatus").textContent = "Paste strum: that note has no chord to strum.";
+        return false;
+      }
+      targets = [{kind: "chord", sourceId: state.inspectorNoteId,
+                  chord: chord, base: chord[0]}];
+    } else {
+      targets = chordTargets(scope === "selection" ? range : null);
+    }
+  } else if (scope === "note") {
+    var drawn = selectedDrawnNote();
+    if (drawn) {
+      var group = drawnGroupFor(drawn);
+      targets = [{kind: "drawn", group: group, voice: drawn.voice,
+        base: Object.assign({}, baseNoteFromPieces(group),
+                            {voice: drawn.voice, drawn: true})}];
+    } else if (state.inspectorNoteId) {
+      var base = stackBaseEvent(state.inspectorNoteId, voice);
+      if (!base && voice !== effectiveMelodySlot()) {
+        voice = effectiveMelodySlot();
+        base = stackBaseEvent(state.inspectorNoteId, voice);
+      }
+      if (base) targets = [{kind: "stack", sourceId: state.inspectorNoteId,
+                            voice: voice, base: base}];
+    }
+    if (!targets.length) {
+      $("embStatus").textContent = "Paste embellishment: select a note first.";
+      return false;
+    }
+  } else {
+    var r = scope === "selection" ? range : null;
+    targets = stackTargets(voice, r).concat(drawnTargets(voice, r));
+    allVoiceTargets = stackTargets(voice, null).concat(drawnTargets(voice, null));
+    targets.sort(function (a, b) { return a.base.start - b.base.start; });
+    allVoiceTargets.sort(function (a, b) { return a.base.start - b.base.start; });
+    if (!targets.length) {
+      $("embStatus").textContent = "Paste embellishment: no notes in " +
+        voiceDisplayName(voice) +
+        (scope === "selection" ? " inside the selection range." : ".");
+      return false;
+    }
+  }
+  pushUndo();
+  var applied = 0, skipped = 0;
+  targets.forEach(function (t) {
+    if (clip.kind === "strum") {
+      var offsets;
+      if (clip.params.rankOffsets &&
+          clip.params.rankOffsets.length === t.chord.length) {
+        offsets = {};
+        t.chord.slice().sort(function (a, b) { return a.fracMidi - b.fracMidi; })
+          .forEach(function (e, i) { offsets[e.voice] = clip.params.rankOffsets[i]; });
+      } else {
+        offsets = strumOffsets(t.chord, clip.params.ms, clip.params.direction);
+      }
+      offsets._meta = {kind: "strum", ms: clip.params.ms,
+                       direction: clip.params.direction};
+      state.startOffsets[t.sourceId] = offsets;
+      applied++;
+      return;
+    }
+    var opts = {};
+    if (clip.kind === "slide" && scope !== "note") {
+      var next = null;
+      allVoiceTargets.forEach(function (o) {
+        if (!next && o.base.start > t.base.start + 0.001) next = o;
+      });
+      if (!next ||
+          Math.abs(next.base.fracMidi - t.base.fracMidi) < 0.01) {
+        skipped++; return;
+      }
+      opts.nextFracMidi = next.base.fracMidi;
+    }
+    var pieces = pasteEmbellishmentPieces(t.base, clip, sc.steps,
+                                          sc.bellMidi, opts);
+    if (!pieces.length) { skipped++; return; }
+    if (t.kind === "drawn") {
+      var idx = state.drawnNotes.indexOf(t.group[0]);
+      var repl = pieces.map(function (n, i) {
+        return Object.assign({}, t.group[0],
+          {id: t.group[0].id.replace(/-(emb|arp)\d+$/, "") + "-emb" + i,
+           start: n.start, duration: n.duration, freq: n.freq,
+           fracMidi: n.fracMidi,
+           velocity: n.velocity !== undefined ? n.velocity : t.group[0].velocity,
+           glide: n.glide, osc: n.osc, embellishment: n.embellishment,
+           embParams: n.embParams});
+      });
+      t.group.forEach(function (g) {
+        var gi = state.drawnNotes.indexOf(g);
+        if (gi >= 0) state.drawnNotes.splice(gi, 1);
+      });
+      state.drawnNotes.splice.apply(state.drawnNotes, [Math.max(0, idx), 0].concat(repl));
+      if (scope === "note") {
+        state.inspectorNoteId = repl[repl.length - 1].id;
+        state.selectedVoice = t.voice;
+      }
+    } else {
+      var byVoice = state.voiceReplacements[t.sourceId] =
+        Object.assign({}, state.voiceReplacements[t.sourceId]);
+      byVoice[t.voice] = pieces;
+    }
+    applied++;
+  });
+  refreshAll();
+  var scopeText = scope === "note" ? "the selected note"
+    : scope === "voice" ? "every note in " + voiceDisplayName(voice)
+    : "notes in " + voiceDisplayName(voice) + " inside " +
+      range.a.toFixed(2) + "\u2013" + range.b.toFixed(2) + " s";
+  if (clip.kind === "strum" && scope !== "note")
+    scopeText = scope === "voice" ? "every chord"
+      : "chords inside " + range.a.toFixed(2) + "\u2013" + range.b.toFixed(2) + " s";
+  $("embStatus").textContent = "Pasted " + embellishmentSummary(clip) +
+    " onto " + scopeText + ": " + applied + " applied" +
+    (skipped ? ", " + skipped + " skipped (no pitch-changing next note)" : "") +
+    ". Undo last action restores plain notes.";
+  return applied > 0;
+}
+$("embCopyBtn").addEventListener("click", copyEmbellishment);
+$("embPasteBtn").addEventListener("click", function () { pasteEmbellishment("note"); });
+$("embPasteVoiceBtn").addEventListener("click", function () { pasteEmbellishment("voice"); });
+$("embPasteSelectionBtn").addEventListener("click", function () { pasteEmbellishment("selection"); });
+$("deleteDrawnBtn").addEventListener("click", function () {
+  var id = state.inspectorNoteId;
+  if (!state.drawnNotes.some(function (n) { return n.id === id; })) {
+    $("editStatus").textContent = "Select a drawn note first (click it with Draw off)."; return;
+  }
+  pushUndo();
+  state.drawnNotes = state.drawnNotes.filter(function (n) { return n.id !== id; });
+  state.inspectorNoteId = null; state.selectedVoice = null;
+  $("editStatus").textContent = "Drawn note deleted. Undo restores it.";
+  refreshAll();
+});
+$("deleteVoicesBtn").addEventListener("click", function () {
+  var voices = checkedDeleteVoices().filter(function (v) {
+    return (state.deletedVoices || []).indexOf(v) < 0;
+  });
+  if (!voices.length) { $("editStatus").textContent = "Check at least one voice to delete (top harmony lines, say)."; return; }
+  var before = soundingEvents().length;
+  pushUndo();
+  state.deletedVoices = (state.deletedVoices || []).concat(voices);
+  refreshAll();
+  $("editStatus").textContent = "Deleted " + voices.map(voiceDisplayName).join(", ") +
+    " across the whole piece (" + before + " -> " + soundingEvents().length +
+    " sounding notes; exports exclude them). Undo or Restore deleted voices brings them back.";
+});
+$("restoreVoicesBtn").addEventListener("click", function () {
+  if (!(state.deletedVoices || []).length) { $("editStatus").textContent = "No deleted voices."; return; }
+  pushUndo();
+  var names = state.deletedVoices.map(voiceDisplayName).join(", ");
+  state.deletedVoices = [];
+  refreshAll();
+  $("editStatus").textContent = "Restored deleted voices: " + names + ".";
+});
+$("deleteSelectedNoteBtn").addEventListener("click", function () {
+  var id = state.inspectorNoteId;
+  if (state.drawnNotes.some(function (n) { return n.id === id; })) {
+    pushUndo();
+    state.drawnNotes = state.drawnNotes.filter(function (n) { return n.id !== id; });
+  } else if (state.melody.some(function (e) { return e.id === id; })) {
+    pushUndo();
+    state.melody = state.melody.filter(function (e) { return e.id !== id; });
+    delete state.overrides[id]; delete state.durationOverrides[id];
+    delete state.voiceReplacements[id]; delete state.startOffsets[id];
+  } else {
+    $("editStatus").textContent = "Select a recorded note first (click it in the graph or list)."; return;
+  }
+  state.inspectorNoteId = null; state.selectedVoice = null;
+  $("editStatus").textContent = "Selected note deleted (whole chord). Undo restores it.";
+  refreshAll();
+});
+$("drawMode").addEventListener("change", function () {
+  $("editStatus").textContent = $("drawMode").checked
+    ? "Draw on: drag on the graph in the chosen voice; pitch snaps to the nearest scale degree, drag sets duration."
+    : "Draw off: click selects, empty click moves cursor.";
+});
+
 // ----- Exports: sounding voices only -----
 function downloadBlob(blob, filename, message) {
   var a = document.createElement("a");
@@ -4270,8 +5684,11 @@ function exportEventShape(e) {
   return {id: e.id, label: e.label, freq: e.freq, midi: e.midi,
     bendCents: e.bendCents || 0, velocity: e.velocity || 100,
     start: e.start, duration: e.duration, voice: e.voice || 0,
-    voiceLabel: e.voiceLabel || undefined, isBass: !!e.isBass || undefined,
-    pan: e.pan !== undefined ? e.pan : undefined, sourceId: e.sourceId};
+    voiceLabel: e.voiceLabel || undefined, isBass: !!e.isBass || undefined, isMelody: !!e.isMelody || undefined,
+    pan: e.pan !== undefined ? e.pan : undefined, sourceId: e.sourceId,
+    glide: e.glide || undefined, osc: e.osc || undefined,
+    embellishment: e.embellishment || undefined,
+    embParams: e.embParams || undefined};
 }
 $("expJson").addEventListener("click", function () {
   var sc = currentScale();
@@ -4291,13 +5708,21 @@ $("expJson").addEventListener("click", function () {
     recipe: cloneJSON(state.recipe),
     overrides: cloneJSON(state.overrides),
     rangeOverrides: cloneJSON(state.rangeOverrides),
+    sections: exportSections(),
+    durationOverrides: cloneJSON(state.durationOverrides),
+    voiceReplacements: cloneJSON(state.voiceReplacements),
+    drawnNotes: cloneJSON(state.drawnNotes),
+    deletedVoices: cloneJSON(state.deletedVoices || []),
+    startOffsets: cloneJSON(state.startOffsets || {}),
     chordSummary: chordSummaryData().text,
     events: soundingEvents().map(exportEventShape)};
   downloadBlob(new Blob([JSON.stringify(data, null, 2)], {type: "application/json"}),
     trackFileBase(state.trackLabel) + ".json",
     "Downloaded stack JSON (" + state.melody.length + " melody note(s), " +
     state.harmonySource + " harmony + recipe + overrides + " +
-    data.events.length + " sounding event(s)).");
+    data.events.length + " sounding event(s), " +
+    data.events.filter(function (e) { return e.glide || e.osc || e.embellishment; }).length +
+    " embellished event(s) with glide/osc/tag in the file).");
 });
 $("expMidi").addEventListener("click", function () {
   var evs = soundingEvents();
@@ -4386,6 +5811,7 @@ function renderWav(evs, filename, doneMsg, opts) {
     if (isExplorerVoice(sel)) {
       var spec = explorerSpec(sel.slice(4));
       var voice = buildVoice(ctx, freq, spec, EXPLORER_ADSR, dest, t0, EXPLORER_FX);
+      schedulePitchMod(ctx, voice.oscs, t0, e.duration, e);
       var decay = isDecaySpec(spec);
       if (!decay) {
         var gg = voice.gain.gain;
@@ -4401,7 +5827,8 @@ function renderWav(evs, filename, doneMsg, opts) {
     var g = ctx.createGain(); applyVoicingEnvelope(g, t0, tEnd, voicing); g.connect(dest);
     var stopAt = (voicing.envelope === "bell" || voicing.envelope === "pluck") ? Math.max(tEnd + 0.12, t0 + (voicing.decay || 2)) : tEnd + 0.12;
     var oscs = makeVoicingOscs(ctx, freq, voicing, g);
-    oscs.forEach(function (o) { o.start(t0); o.stop(stopAt); });
+    schedulePitchMod(ctx, oscs, t0, e.duration, e);
+    oscs.forEach(function (o) { try { o.start(t0); } catch (err) {} o.stop(stopAt); });
   });
   ctx.startRendering().then(function (buf) {
     var channels = [];
@@ -4483,6 +5910,38 @@ function applyLoadedScale(scale) {
   else if (scale.octave !== undefined && scale.octave !== null) $("bellOctave").value = scale.octave;
   renderKeyboard();
 }
+
+function embellishmentStateFromEvents(data) {
+  // Older/foreign exports may carry glide/osc/tag only in events,
+  // with voiceReplacements empty. Rebuild the editable state from
+  // those events so a reload + re-export cannot lose embellishments.
+  var reps = data.voiceReplacements || {};
+  var drawn = data.drawnNotes || [];
+  if (Object.keys(reps).length || drawn.length || !Array.isArray(data.events))
+    return {voiceReplacements: reps, drawnNotes: drawn};
+  var melodyIds = {};
+  (data.melody || []).forEach(function (n) { melodyIds[n.id] = true; });
+  data.events.forEach(function (e) {
+    if (!e.glide && !e.osc && !e.embellishment) return;
+    var frac = e.fracMidi !== undefined ? e.fracMidi
+      : 69 + 12 * Math.log2((e.freq || 440) / 440);
+    if (e.sourceId && melodyIds[e.sourceId]) {
+      var byVoice = reps[e.sourceId] = reps[e.sourceId] || {};
+      (byVoice[e.voice || 0] = byVoice[e.voice || 0] || []).push({
+        start: e.start, duration: e.duration, fracMidi: frac, freq: e.freq,
+        velocity: e.velocity, glide: e.glide || undefined,
+        osc: e.osc || undefined, embellishment: e.embellishment || undefined,
+        embParams: e.embParams || undefined});
+    } else {
+      drawn.push({id: e.id, voice: e.voice || 0, start: e.start,
+        duration: e.duration, freq: e.freq, fracMidi: frac,
+        velocity: e.velocity, glide: e.glide || undefined,
+        osc: e.osc || undefined, embellishment: e.embellishment || undefined,
+        embParams: e.embParams || undefined});
+    }
+  });
+  return {voiceReplacements: reps, drawnNotes: drawn};
+}
 $("loadJson").addEventListener("change", function (e) {
   var f = e.target.files[0]; if (!f) return;
   var r = new FileReader();
@@ -4505,6 +5964,8 @@ $("loadJson").addEventListener("change", function (e) {
         }
         syncPanControls();
         state.overrides = data.overrides || {};
+        state.sections = Array.isArray(data.sections) ? data.sections.map(function (x) { return {name: String(x.name || "Section"), start: +x.start || 0}; }) : [];
+        state.durationOverrides = data.durationOverrides || {}; var embState = embellishmentStateFromEvents(data); state.voiceReplacements = embState.voiceReplacements; state.drawnNotes = embState.drawnNotes; state.deletedVoices = data.deletedVoices || []; state.startOffsets = data.startOffsets || {};
         state.rangeOverrides = data.rangeOverrides || [];
         state.bassVoices = Array.isArray(data.bassVoices)
           ? BASS_VOICE_DEFS.map(function (d) {
@@ -4517,7 +5978,7 @@ $("loadJson").addEventListener("change", function (e) {
                       : (data.title || state.trackLabel || ""));
         $("expStatus").textContent = "Loaded stack JSON: " + state.melody.length +
           " melody note(s), " + state.harmonySource +
-          " harmony, recipe and overrides restored.";
+          " harmony, recipe and overrides restored" + (state.sections.length ? ", " + state.sections.length + " named section(s): " + state.sections.map(function(x){return x.name;}).join(", ") : "") + ".";
       } else {
         var list = null;
         if (Array.isArray(data)) list = data;
@@ -4534,6 +5995,8 @@ $("loadJson").addEventListener("change", function (e) {
         var melodyList = (hasVoice0 && hasOtherVoices)
           ? list.filter(function (ev) { return (ev.voice || 0) === 0; }) : list;
         state.melody = normalizeMelody(melodyList);
+        state.sections = Array.isArray(data.sections) ? data.sections.map(function (x) { return {name: String(x.name || "Section"), start: +x.start || 0}; }) : [];
+        state.durationOverrides = data.durationOverrides || {}; var embState = embellishmentStateFromEvents(data); state.voiceReplacements = embState.voiceReplacements; state.drawnNotes = embState.drawnNotes; state.deletedVoices = data.deletedVoices || []; state.startOffsets = data.startOffsets || {};
         state.overrides = {}; state.rangeOverrides = [];
         state.basicIntervalOverrides = {};
         state.bassVoices = defaultBassVoices();
